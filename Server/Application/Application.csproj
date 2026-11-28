@@ -13,8 +13,4 @@
       <ProjectReference Include="..\Hash\Hash.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Airport\" />
-    </ItemGroup>
-
 </Project>
