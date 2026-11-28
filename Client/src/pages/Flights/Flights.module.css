@@ -1,0 +1,26 @@
+.flights {
+  margin-top: 20px;
+}
+
+.flightsTitle {
+  font-weight: 700;
+  font-size: 28px;
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.flightsRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .flightsTitle {
+    font-size: 22px;
+  }
+  .flightsRow {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

@@ -1,0 +1,18 @@
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 20px;
+  align-items: start;
+  padding: 24px 0 48px;
+}
+
+/* chat stays visible while scrolling the guide */
+.aside {
+  position: sticky;
+  top: calc(6rem + 16px);
+}
+
+@media (max-width: 1000px) {
+  .content { grid-template-columns: 1fr; }
+  .aside { position: static; }
+}

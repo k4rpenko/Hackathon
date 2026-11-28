@@ -1,0 +1,16 @@
+.tickets {
+  margin-top: 20px;
+}
+
+.ticketsTitle {
+  font-weight: 700;
+  font-size: 28px;
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.ticketsRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}

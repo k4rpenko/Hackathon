@@ -1,0 +1,24 @@
+.card {
+    background-color: #1D1D22;
+    padding: 13px;
+    border-radius: 20px;
+    min-width: 300px;
+    margin-bottom: 30px;
+}
+.name {
+    font-weight: 700;
+    font-size: 11px;
+    color: #5a5e6b;
+    margin-bottom: 8px; 
+}
+.status {
+    font-weight: 700;
+    font-size: 19px;
+    color: #fff;
+    margin-bottom: 8px;
+}
+.info {
+    font-weight: 400;
+    font-size: 13px;
+    color: #5a5e6b;
+}
