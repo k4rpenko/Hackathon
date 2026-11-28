@@ -19,6 +19,15 @@ namespace DALPostgresSQL
 
         public DbSet<UserDB> Users { get; set; }
         public DbSet<SessionDB> Session { get; set; }
+
+        public DbSet<AirportDB> Airports => Set<AirportDB>();
+        public DbSet<AirlineDB> Airlines => Set<AirlineDB>();
+        public DbSet<AircraftDB> Aircraft => Set<AircraftDB>();
+        public DbSet<DataSourceDB> DataSources => Set<DataSourceDB>();
+        public DbSet<FlightDB> Flights => Set<FlightDB>();
+        public DbSet<FlightObservationDB> FlightObservations => Set<FlightObservationDB>();
+        public DbSet<AirportFactDB> AirportFacts => Set<AirportFactDB>();
+
         
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -33,6 +42,7 @@ namespace DALPostgresSQL
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.HasDefaultSchema("HackatonTelekom");
+            AirportDataModel.Configure(modelBuilder);
 
 
             modelBuilder.Entity<SessionDB>(entity =>

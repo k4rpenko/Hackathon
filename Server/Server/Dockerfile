@@ -8,6 +8,10 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Server/Server.csproj", "Server/"]
+COPY ["Core/Core.csproj", "Core/"]
+COPY ["Hash/Hash.csproj", "Hash/"]
+COPY ["DALPostgresSQL/DALPostgresSQL.csproj", "DALPostgresSQL/"]
+COPY ["Application/Application.csproj", "Application/"]
 RUN dotnet restore "Server/Server.csproj"
 COPY . .
 WORKDIR "/src/Server"

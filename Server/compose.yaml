@@ -1,7 +1,57 @@
-﻿services:
+﻿
+name: hackathon
+
+services:
   server:
-    image: server
+    image: hackathon-server
     build:
       context: .
       dockerfile: Server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db-postgres:
+        condition: service_healthy
+    environment:
+      Npgsql__ConnectionString: "Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;"
+    networks:
+      - hackathon-network
 
+  parsdata:
+    image: hackathon-parsdata
+    build:
+      context: .
+      dockerfile: ParsData/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db-postgres:
+        condition: service_healthy
+    environment:
+      Npgsql__ConnectionString: "Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;"
+    networks:
+      - hackathon-network
+
+  db-postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "12345"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - hackathon-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  hackathon-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

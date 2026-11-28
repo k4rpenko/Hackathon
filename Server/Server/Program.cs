@@ -1,7 +1,9 @@
 using System.Threading.RateLimiting;
+using Application.Airport;
 using Application.Auth;
 using Application.Sessions;
 using Core.Hash;
+using Core.Interfaces;
 using Core.interfaces.Services;
 using DALPostgresSQL;
 using Hash;
@@ -13,11 +15,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseNpgsql(
-        builder.Configuration["Npgsql:ConnectionString"]
-    );
+    options.UseNpgsql(builder.Configuration["Npgsql:ConnectionString"]);
 });
 
+builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<AppDbContext>());
+
+builder.Services.AddScoped<IAirportService, AirportService>();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ISessionToken, SessionToken >();
