@@ -1,0 +1,26 @@
+.hero{
+    width: 100%;
+    min-height: 400px;
+    background-image: url('./Vector.svg');
+    background-size: cover; 
+    background-position: center; 
+    background-repeat: no-repeat; 
+}
+.heroTitle {
+}
+.block {
+}
+.blockIMG {
+}
+.info {
+}
+.infoName {
+}
+.infoTo {
+}
+.infoDate {
+}
+.blockMore {
+}
+.blockInfo {
+}

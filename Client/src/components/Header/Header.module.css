@@ -1,0 +1,33 @@
+.header {
+    border-bottom: 1px solid hsl(0 0% 18%);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: hsl(0 0% 7% / 0.8); 
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px); 
+}
+.headerBody{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    height: 6rem;
+}
+.headerTitle {
+    text-transform: uppercase;
+    display: flex;
+    flex-direction: column;
+    letter-spacing: -.025em;
+    line-height: 1;
+    font-weight: 700;
+    font-family: TeleNeo, Space Grotesk, sans-serif;
+    font-size: 1rem;
+    line-height: 1rem;
+}
+.headerTitle span:first-child{
+    color: hsl(328 100% 44%);
+}
+.leftTitle{
+    margin-left: auto;
+}

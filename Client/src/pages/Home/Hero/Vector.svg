@@ -1,0 +1,21 @@
+<svg width="1440" height="208" viewBox="0 0 1440 208" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_1_39" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="208">
+<path d="M1440 0H0V208H1440V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_1_39)">
+<path d="M1440 0H0V208H1440V0Z" fill="url(#paint0_radial_1_39)"/>
+<path d="M1440 0H0V208H1440V0Z" fill="url(#paint1_radial_1_39)"/>
+<path d="M1510 30C1510 151.503 1411.5 250 1290 250C1168.5 250 1070 151.503 1070 30C1070 -91.5026 1168.5 -190 1290 -190C1411.5 -190 1510 -91.5026 1510 30Z" stroke="#E20074" stroke-opacity="0.1"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_1_39" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1123.2 37.44) scale(835.2 120.64)">
+<stop stop-color="#E20074" stop-opacity="0.28"/>
+<stop offset="0.45" stop-color="#E20074" stop-opacity="0.08"/>
+<stop offset="1" stop-color="#111114" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="paint1_radial_1_39" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(216 187.2) scale(648 93.6)">
+<stop stop-color="#E20074" stop-opacity="0.12"/>
+<stop offset="1" stop-color="#111114" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

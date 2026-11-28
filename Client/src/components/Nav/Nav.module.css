@@ -1,0 +1,16 @@
+.nav {
+    align-items: center;
+    justify-content: center;
+    display: flex;
+    gap: 2rem;
+
+}
+.nav a{
+    color: hsl(0 0% 64%);
+    font-size: .875rem;
+    line-height: 1.25rem;
+}
+.nav a:hover {
+    color: hsl(328 100% 44%);
+    transition: color .3s ease;
+}
