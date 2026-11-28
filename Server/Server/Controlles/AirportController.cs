@@ -20,31 +20,34 @@ public sealed class AirportController : ControllerBase
     }
 
     [HttpGet("flights")]
-    public async Task<ActionResult<IReadOnlyList<FlightDto>>> GetFlights([FromQuery] string airport = "BTS", CancellationToken ct = default)
+    public async Task<ActionResult<IReadOnlyList<FlightDto>>> GetFlights([FromQuery] FlightSearchFilterDto filter, CancellationToken ct)
     {
         try
         {
-            if (!TryNormalizeAirport(airport, out var code)) return BadRequest(new { error = "Invalid airport code" });
+            if (filter == null) return BadRequest(new { error = "Invalid filters" });
+            if (string.IsNullOrWhiteSpace(filter.Airport)) return BadRequest(new { error = "Airport is required" });
+            if (filter.Page < 1 || filter.PageSize < 1 || filter.PageSize > 100) return BadRequest(new { error = "Invalid pagination" });
 
-            _logger.LogInformation("Getting flights for airport {Airport}", code);
+            _logger.LogInformation("Searching flights. Airport={Airport}, Search={Search}, Stage={Stage}", filter.Airport, filter.Search, filter.Stage);
 
-            var res = await _airportService.GetFlightsAsync(code, ct);
+            var res = await _airportService.SearchFlightsAsync(filter, ct);
 
-            _logger.LogInformation("Retrieved {Count} flights for airport {Airport}", res.Count, code);
+            _logger.LogInformation("Found {Count} flights", res.Count);
 
             return Ok(res);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            _logger.LogInformation("GetFlights request canceled");
+            _logger.LogInformation("SearchFlights request canceled");
             throw;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error while getting flights for airport {Airport}", airport);
+            _logger.LogError(ex, "Error while searching flights");
             throw;
         }
     }
+
 
     [HttpGet("flights/{id:long}")]
     public async Task<ActionResult<FlightDto>> GetFlight([FromRoute] long id, CancellationToken ct)
