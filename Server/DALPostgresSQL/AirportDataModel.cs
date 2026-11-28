@@ -92,21 +92,7 @@ internal static class AirportDataModel
             entity.HasIndex(item => new { item.AirportCode, item.Stage, item.Key });
         });
 
-        model.Entity<TransitDepartureDB>(entity =>
-        {
-            entity.HasKey(item => new
-            {
-                item.AirportCode, item.Route, item.Stop, item.Direction,
-                item.ServiceDateLocal, item.DepartureTimeLocal, item.SourceKey
-            });
-            entity.Property(item => item.AirportCode).HasConversion<string>().HasMaxLength(3);
-            entity.Property(item => item.Route).HasMaxLength(16);
-            entity.Property(item => item.Stop).HasMaxLength(100);
-            entity.Property(item => item.Direction).HasMaxLength(100);
-            entity.HasOne<AirportDB>().WithMany().HasForeignKey(item => item.AirportCode).OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne<DataSourceDB>().WithMany().HasForeignKey(item => item.SourceKey).OnDelete(DeleteBehavior.Restrict);
-        });
 
-        AirportDataSeed.Configure(model);
+        
     }
 }

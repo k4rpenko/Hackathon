@@ -27,7 +27,7 @@ namespace DALPostgresSQL
         public DbSet<FlightDB> Flights => Set<FlightDB>();
         public DbSet<FlightObservationDB> FlightObservations => Set<FlightObservationDB>();
         public DbSet<AirportFactDB> AirportFacts => Set<AirportFactDB>();
-        public DbSet<TransitDepartureDB> TransitDepartures => Set<TransitDepartureDB>();
+
         
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
