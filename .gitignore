@@ -1,0 +1,7 @@
+
+/Server/Application/obj
+/Server/Core/obj
+/Server/DALPostgresSQL/obj
+/Server/Hash/obj
+/Server/ParsData/obj
+/Server/Server/obj
