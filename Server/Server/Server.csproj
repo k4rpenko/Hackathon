@@ -24,6 +24,7 @@
       <ProjectReference Include="..\Application\Application.csproj" />
       <ProjectReference Include="..\Core\Core.csproj" />
       <ProjectReference Include="..\Hash\Hash.csproj" />
+      <ProjectReference Include="..\GateGuide.Assistant\GateGuide.Assistant.csproj" />
     </ItemGroup>
 
     <ItemGroup>

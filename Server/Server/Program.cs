@@ -7,6 +7,7 @@ using Core.Interfaces;
 using Core.interfaces.Services;
 using DALPostgresSQL;
 using Hash;
+using GateGuide.Assistant;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddControllers();
 builder.Services.AddAuthorization();
+builder.Services.AddFlightAssistant(builder.Configuration);
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -126,8 +128,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

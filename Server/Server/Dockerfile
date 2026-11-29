@@ -12,6 +12,7 @@ COPY ["Core/Core.csproj", "Core/"]
 COPY ["Hash/Hash.csproj", "Hash/"]
 COPY ["DALPostgresSQL/DALPostgresSQL.csproj", "DALPostgresSQL/"]
 COPY ["Application/Application.csproj", "Application/"]
+COPY ["GateGuide.Assistant/GateGuide.Assistant.csproj", "GateGuide.Assistant/"]
 RUN dotnet restore "Server/Server.csproj"
 COPY . .
 WORKDIR "/src/Server"
