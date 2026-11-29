@@ -1,54 +1,43 @@
 import React from "react";
 import styles from "./TicketList.module.css";
+import type { FlightDto } from "../../../data/dto";
+import { formatDay, formatTime, routeOf, statusMeta } from "../../../utils/format";
 
-export interface Ticket {
-  id: number;
-  passenger: string;
-  flightNumber: string;
-  carrier: string;
-  from: string;
-  to: string;
-  scheduled: string;
-  seat: string;
-  status: string;
-  gate?: string;
-  boardingTime?: string;
+interface TicketListProps {
+  flight: FlightDto;
+  passenger?: string | null;
+  onRemove: (id: number) => void;
 }
 
-export const TicketList: React.FC<Ticket> = ({
-  passenger,
-  flightNumber,
-  carrier,
-  from,
-  to,
-  scheduled,
-  seat,
-  status,
-  gate,
-  boardingTime,
-}) => {
+export const TicketList: React.FC<TicketListProps> = ({ flight, passenger, onRemove }) => {
+  const { from, to } = routeOf(flight);
+  const status = statusMeta(flight.status);
+
   return (
     <div className={styles.card}>
       <h3 className={styles.title}>
-        {flightNumber} <span className={styles.carrier}>({carrier})</span>
+        {flight.flightNumber}
+        {flight.airline && <span className={styles.carrier}>({flight.airline})</span>}
       </h3>
 
-      <p className={styles.passenger}>{passenger}</p>
+      {passenger && <p className={styles.passenger}>{passenger}</p>}
 
       <p className={styles.route}>
         {from} → {to}
       </p>
 
-      <p className={styles.scheduled}>Scheduled: {scheduled}</p>
+      <p className={styles.scheduled}>
+        {flight.stage === "Departure" ? "Departs" : "Arrives"}: {formatDay(flight.scheduledAtUtc)}{" "}
+        {formatTime(flight.scheduledAtUtc)}
+      </p>
 
-      <p className={styles.seat}>Seat: {seat}</p>
+      <p className={styles.gate}>Gate: {flight.gate ?? "TBA"}</p>
 
-      <p className={styles.status}>{status}</p>
+      <p className={`${styles.status} ${styles[status.tone]}`}>{status.label}</p>
 
-      {gate && <p className={styles.gate}>Gate: {gate}</p>}
-      {boardingTime && (
-        <p className={styles.boarding}>Boarding: {boardingTime}</p>
-      )}
+      <button className={styles.remove} onClick={() => onRemove(flight.id)}>
+        Remove
+      </button>
     </div>
   );
 };

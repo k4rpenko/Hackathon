@@ -1,17 +1,10 @@
-import { CARDS } from '../../services/cards.data'
-import { Card } from './Card/Card'
+import { Card, type CardProps } from './Card/Card'
 import styles from './Cards.module.css'
 
-export function Cards() {
+export function Cards({ items }: { items: CardProps[] }) {
     return <div className={styles.cards}>
-        {
-            CARDS.map(cards => (
-                <Card
-                name = {cards.name}
-                status = {cards.status}
-                info = {cards.info}
-                />
-            ))
-        }
+        {items.map((card) => (
+            <Card key={card.name} {...card} />
+        ))}
     </div>
 }

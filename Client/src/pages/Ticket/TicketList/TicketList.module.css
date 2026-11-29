@@ -11,25 +11,10 @@
   gap: 6px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-
 .card:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
-
-/* перфорація посадкового талона */
-.card::before,
-.card::after {
-  content: "";
-  position: absolute;
-  top: 58%;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #121216; /* підставте колір фону сторінки */
-}
-.card::before { left: -9px; }
-.card::after  { right: -9px; }
 
 .title {
   font-size: 1.2rem;
@@ -37,14 +22,12 @@
   margin: 0;
   letter-spacing: 0.5px;
 }
-
 .carrier {
   font-size: 0.9rem;
   font-weight: 400;
   color: #d1d5db;
-  margin-left: 4px;
+  margin-left: 6px;
 }
-
 .passenger {
   margin: 0;
   font-size: 0.85rem;
@@ -52,7 +35,6 @@
   text-transform: uppercase;
   letter-spacing: 1px;
 }
-
 .route {
   margin: 8px 0;
   font-size: 1.6rem;
@@ -60,20 +42,32 @@
   letter-spacing: 2px;
 }
 
-.scheduled,
-.seat,
-.gate,
-.boarding {
+/* tear line + notches, tied to this row */
+.scheduled {
+  position: relative;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.15);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.scheduled::before,
+.scheduled::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: hsl(0 0% 7%); /* page background */
+}
+.scheduled::before { left: -30px; }
+.scheduled::after  { right: -30px; }
+
+.gate {
   margin: 0;
   font-size: 0.95rem;
   color: #d1d5db;
-}
-
-.seat {
-  padding-top: 10px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.15);
-  color: #fff;
-  font-weight: 600;
 }
 
 .status {
@@ -83,6 +77,29 @@
   font-size: 0.8rem;
   font-weight: 600;
   border-radius: 999px;
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
+}
+.ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+.warn { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+.danger { background: rgba(248, 113, 113, 0.15); color: #f87171; }
+.accent { background: hsl(328 100% 44% / 0.18); color: hsl(328 100% 65%); }
+.muted { background: hsl(0 0% 16%); color: #9ca3af; }
+
+.remove {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9ca3af;
+  background: transparent;
+  border: 1px solid hsl(0 0% 22%);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.remove:hover { color: #f87171; border-color: rgba(248, 113, 113, 0.5); }
+
+@media (max-width: 600px) {
+  .card { padding: 16px; }
+  .route { font-size: 1.4rem; }
+  .scheduled::before { left: -26px; }
+  .scheduled::after  { right: -26px; }
 }

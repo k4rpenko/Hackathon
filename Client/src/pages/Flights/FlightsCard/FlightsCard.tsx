@@ -1,46 +1,47 @@
 import React from "react";
 import styles from "./FlightsCard.module.css";
+import type { FlightDto } from "../../../data/dto";
+import { formatDay, formatTime, routeOf, statusMeta } from "../../../utils/format";
 
-export interface Flight {
-  id: number;
-  flightNumber: string;
-  carrier: string;
-  from: string;       
-  to: string;          
-  scheduled: string;    
-  status: string;     
-  gate?: string;
-  boardingTime?: string;
+interface FlightCardProps {
+  flight: FlightDto;
+  tracked: boolean;
+  onToggleTrack: (id: number) => void;
 }
 
-export const FlightCard: React.FC<Flight> = ({
-  flightNumber,
-  carrier,
-  from,
-  to,
-  scheduled,
-  status,
-  gate,
-  boardingTime,
-}) => {
+export const FlightCard: React.FC<FlightCardProps> = ({ flight, tracked, onToggleTrack }) => {
+  const { from, to } = routeOf(flight);
+  const status = statusMeta(flight.status);
+
   return (
     <div className={styles.card}>
-      <h3 className={styles.title}>
-        {flightNumber} <span className={styles.carrier}>({carrier})</span>
-      </h3>
+      <div className={styles.top}>
+        <h3 className={styles.title}>
+          {flight.flightNumber}
+          {flight.airline && <span className={styles.carrier}>({flight.airline})</span>}
+        </h3>
+        <span className={styles.stage}>{flight.stage === "Departure" ? "DEP" : "ARR"}</span>
+      </div>
 
       <p className={styles.route}>
         {from} → {to}
       </p>
 
-      <p className={styles.scheduled}>Scheduled: {scheduled}</p>
+      <p className={styles.scheduled}>
+        {flight.stage === "Departure" ? "Departs" : "Arrives"}: {formatDay(flight.scheduledAtUtc)}{" "}
+        {formatTime(flight.scheduledAtUtc)}
+      </p>
 
-      <p className={styles.status}>{status}</p>
+      <p className={`${styles.status} ${styles[status.tone]}`}>{status.label}</p>
 
-      {gate && <p className={styles.gate}>Gate: {gate}</p>}
-      {boardingTime && (
-        <p className={styles.boarding}>Boarding: {boardingTime}</p>
-      )}
+      <p className={styles.gate}>Gate: {flight.gate ?? "TBA"}</p>
+
+      <button
+        className={`${styles.track} ${tracked ? styles.tracked : ""}`}
+        onClick={() => onToggleTrack(flight.id)}
+      >
+        {tracked ? "✓ In My Ticket" : "+ Track flight"}
+      </button>
     </div>
   );
 };

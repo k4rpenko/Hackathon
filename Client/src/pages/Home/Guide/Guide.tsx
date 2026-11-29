@@ -1,10 +1,55 @@
 import { useState } from 'react'
 import styles from './Guide.module.css'
-import { GUIDE_TABS } from '../../../services/guide.data'
+import { GUIDE_TABS, type GuideTabId } from '../../../data/static/guide.data'
+import type { AirportFact } from '../../../data/dto'
+import { factText, factTrust, isDisruption, isGeneral, isTransit } from '../../../utils/facts'
+import { ErrorState, Skeleton } from '../../../components/StateView/StateView'
 
-export function Guide() {
-  const [activeId, setActiveId] = useState(GUIDE_TABS[0].id)
+interface GuideProps {
+  btsFacts: AirportFact[] | null
+  kscFacts: AirportFact[] | null
+  loading: boolean
+  error: string | null
+  onRetry: () => void
+}
+
+function iconFor(key: string): string {
+  if (key.includes('hours')) return '🕐'
+  if (key.includes('arrive')) return '⏱'
+  if (key.includes('security') || key.includes('medicines')) return '🛡'
+  if (key.includes('parking')) return '🅿'
+  if (key.includes('pets')) return '🐾'
+  if (key.includes('terminal')) return '🏢'
+  if (key.includes('disruption')) return '⚖'
+  if (key.includes('tickets')) return '🎫'
+  if (key.includes('transit')) return '🚌'
+  return 'ℹ'
+}
+
+// Which facts go into which tab
+function selectFacts(tab: GuideTabId, bts: AirportFact[], ksc: AirportFact[]) {
+  switch (tab) {
+    case 'departure':
+      return {
+        rules: bts.filter((f) => isGeneral(f) && f.stage === 'Departure'),
+        transport: bts.filter((f) => isTransit(f) && f.stage === 'Departure'),
+      }
+    case 'disruption':
+      return { rules: [...bts, ...ksc].filter(isDisruption), transport: [] }
+    case 'arrival':
+      return {
+        rules: ksc.filter(isGeneral),
+        transport: ksc.filter((f) => isTransit(f) && f.stage === 'Arrival'),
+      }
+  }
+}
+
+export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProps) {
+  const [activeId, setActiveId] = useState<GuideTabId>('departure')
   const tab = GUIDE_TABS.find((t) => t.id === activeId) ?? GUIDE_TABS[0]
+  const { rules, transport } = selectFacts(activeId, btsFacts ?? [], kscFacts ?? [])
+
+  const unsure = rules.filter((r) => factTrust(r.value).tone !== 'ok').length
 
   return (
     <div className={styles.guide}>
@@ -21,35 +66,55 @@ export function Guide() {
         ))}
       </div>
 
-      {/* rules */}
+      {/* rules: GET /api/airport/facts */}
       <section className={styles.block}>
         <div className={styles.blockHead}>
-          <h3 className={styles.blockTitle}>{tab.rules.title}</h3>
-          <span className={styles.verified}>✓ {tab.rules.verified}</span>
+          <h3 className={styles.blockTitle}>{tab.rulesTitle}</h3>
+          {!loading && !error && rules.length > 0 && (
+            unsure > 0
+              ? <span className={`${styles.verified} ${styles.warn}`}>⚠ {unsure} need checking</span>
+              : <span className={styles.verified}>✓ Verified • Official sources</span>
+          )}
         </div>
 
-        <ul className={styles.rules}>
-          {tab.rules.items.map((r) => (
-            <li key={r.title} className={styles.rule}>
-              <span className={styles.ruleIcon}>{r.icon}</span>
-              <div>
-                <h4 className={styles.ruleTitle}>{r.title}</h4>
-                <p className={styles.ruleText}>{r.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {loading && <div className={styles.rules}><Skeleton count={3} height={44} /></div>}
+        {error && <ErrorState message={error} onRetry={onRetry} />}
+        {!loading && !error && rules.length === 0 && (
+          <p className={styles.empty}>No verified facts yet. The data parser may still be collecting them.</p>
+        )}
+
+        {!loading && !error && rules.length > 0 && (
+          <ul className={styles.rules}>
+            {rules.map((r) => {
+              const trust = factTrust(r.value)
+              return (
+                <li key={r.key} className={styles.rule}>
+                  <span className={styles.ruleIcon}>{iconFor(r.key)}</span>
+                  <div>
+                    <h4 className={styles.ruleTitle}>
+                      {r.value.title ?? r.key}
+                      {trust.tone !== 'ok' && (
+                        <span className={`${styles.badge} ${styles[trust.tone]}`}>{trust.label}</span>
+                      )}
+                    </h4>
+                    <p className={styles.ruleText}>{factText(r.value)}</p>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </section>
 
-      {/* services */}
+      {/* services: static for now */}
       <section className={styles.block}>
         <div className={styles.blockHead}>
-          <h3 className={styles.blockTitle}>{tab.services.title}</h3>
-          <span className={styles.location}>{tab.services.location}</span>
+          <h3 className={styles.blockTitle}>{tab.servicesTitle}</h3>
+          <span className={styles.location}>{tab.servicesLocation}</span>
         </div>
 
         <div className={styles.services}>
-          {tab.services.items.map((s) => (
+          {tab.services.map((s) => (
             <div key={s.title} className={`${styles.service} ${s.badge === 'check' ? styles.serviceWarn : ''}`}>
               <div className={styles.serviceTop}>
                 <span className={styles.serviceIcon}>{s.icon}</span>
@@ -65,14 +130,60 @@ export function Guide() {
         </div>
       </section>
 
-      {/* transport */}
+      {/* transport: transit facts from the API, or static alternatives */}
       <section className={styles.block}>
         <div className={styles.blockHead}>
-          <h3 className={styles.blockTitle}>{tab.transport.title}</h3>
+          <h3 className={styles.blockTitle}>{tab.transportTitle}</h3>
         </div>
 
         <div className={styles.transport}>
-          {tab.transport.cards.map((c) => (
+          {loading && !tab.staticTransport && <Skeleton count={2} height={180} />}
+
+          {!loading && !tab.staticTransport && transport.length === 0 && (
+            <p className={styles.empty}>No transport data yet.</p>
+          )}
+
+          {!loading && transport.map((f) => {
+            const trust = factTrust(f.value)
+            return (
+              <div key={f.key} className={styles.transportCard}>
+                <span className={`${styles.transportLabel} ${f.value.route ? styles.transportLabelAccent : ''}`}>
+                  {f.value.route ? `Line ${f.value.route}` : 'Info'}
+                </span>
+                <h4 className={styles.transportTitle}>{f.value.title ?? f.key}</h4>
+
+                {f.value.claims ? (
+                  f.value.claims.map((c, i) => (
+                    <div key={i} className={styles.option}>
+                      <span className={styles.optionIcon}>{i + 1}</span>
+                      <div>
+                        <p className={styles.optionTitle}>Source {i + 1}</p>
+                        <p className={styles.optionText}>{c.text}</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className={styles.option}>
+                    <span className={styles.optionIcon}>{iconFor(f.key)}</span>
+                    <div>
+                      {f.value.durationMinutes && (
+                        <p className={styles.optionTitle}>~{f.value.durationMinutes} min</p>
+                      )}
+                      <p className={styles.optionText}>{f.value.text}</p>
+                    </div>
+                  </div>
+                )}
+
+                {f.value.advice && <p className={styles.advice}>{f.value.advice}</p>}
+
+                <span className={`${styles.trust} ${styles[trust.tone]}`}>
+                  {trust.tone === 'ok' ? '✓' : '⚠'} {trust.label}
+                </span>
+              </div>
+            )
+          })}
+
+          {tab.staticTransport?.map((c) => (
             <div key={c.title} className={styles.transportCard}>
               <span className={`${styles.transportLabel} ${c.labelAccent ? styles.transportLabelAccent : ''}`}>
                 {c.label}

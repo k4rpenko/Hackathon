@@ -14,3 +14,11 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
 }
+
+.tickets {
+  padding-bottom: 48px;
+}
+.link {
+  color: hsl(328 100% 60%);
+  font-weight: 700;
+}

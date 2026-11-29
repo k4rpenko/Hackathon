@@ -1,0 +1,113 @@
+.auth {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: #1d1d22;
+  border: 1px solid hsl(0 0% 18%);
+  border-radius: 20px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+}
+.subtitle {
+  font-size: 13px;
+  color: #5a5e6b;
+  margin-top: -6px;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: hsl(0 0% 10%);
+  border-radius: 14px;
+}
+.tabs button {
+  padding: 9px;
+  border-radius: 10px;
+  background: transparent;
+  color: #5a5e6b;
+  font-weight: 700;
+  font-size: 13px;
+}
+.tabs .tabActive {
+  background: hsl(328 100% 44%);
+  color: #fff;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #5a5e6b;
+}
+.field input {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: hsl(0 0% 10%);
+  border: 1px solid hsl(0 0% 18%);
+  color: #fff;
+  font-size: 14px;
+  transition: border-color 0.2s ease;
+}
+.field input:focus { border-color: hsl(328 100% 44%); }
+.error {
+  font-size: 13px;
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.submit {
+  height: 46px;
+  border-radius: 23px;
+  background: hsl(328 100% 44%);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  transition: opacity 0.2s ease;
+}
+.submit:hover { opacity: 0.85; }
+.submit:disabled { opacity: 0.5; cursor: default; }
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #5a5e6b;
+  font-size: 12px;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: hsl(0 0% 18%);
+}
+.google {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 23px;
+  border: 1px solid hsl(0 0% 25%);
+  font-weight: 700;
+  font-size: 14px;
+  transition: border-color 0.2s ease;
+}
+.google:hover { border-color: hsl(328 100% 44%); }

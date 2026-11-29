@@ -2,21 +2,41 @@
     background-color: #1D1D22;
     padding: 13px;
     border-radius: 20px;
-    min-width: 300px;
-    margin-bottom: 30px;
+    border: 1px solid hsl(0 0% 18% / 0.6);
 }
 .name {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     font-weight: 700;
     font-size: 11px;
     color: #5a5e6b;
-    margin-bottom: 8px; 
+    margin-bottom: 8px;
 }
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.ok { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
+.warn { background: #fbbf24; }
+.danger { background: #f87171; }
+.accent { background: hsl(328 100% 50%); }
+.muted { background: #5a5e6b; }
+
 .status {
     font-weight: 700;
     font-size: 19px;
     color: #fff;
     margin-bottom: 8px;
 }
+.text_ok { color: #4ade80; }
+.text_warn { color: #fbbf24; }
+.text_danger { color: #f87171; }
+.text_accent { color: hsl(328 100% 60%); }
+.text_muted { color: #fff; }
+.placeholder { color: #5a5e6b; }
+
 .info {
     font-weight: 400;
     font-size: 13px;

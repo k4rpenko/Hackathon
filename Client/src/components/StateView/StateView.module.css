@@ -1,0 +1,70 @@
+.state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 20px;
+  text-align: center;
+  color: #5a5e6b;
+  background: #1d1d22;
+  border: 1px solid hsl(0 0% 18%);
+  border-radius: 20px;
+  line-height: 1.4;
+}
+.title {
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+}
+.icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(328 100% 44% / 0.15);
+  color: hsl(328 100% 60%);
+  font-size: 16px;
+}
+.error {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.3);
+}
+.error .icon {
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+}
+.button {
+  margin-top: 4px;
+  padding: 9px 18px;
+  border-radius: 20px;
+  background: hsl(328 100% 44%);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  transition: opacity 0.2s ease;
+}
+.button:hover { opacity: 0.8; }
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid hsl(0 0% 20%);
+  border-top-color: hsl(328 100% 44%);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.skeleton {
+  border-radius: 14px;
+  background: linear-gradient(90deg, #1d1d22 0%, #26262c 50%, #1d1d22 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
