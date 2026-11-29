@@ -8,9 +8,6 @@ services:
       context: .
       dockerfile: Server/Dockerfile
     ports:
-      - "8080:8080"
-    restart: unless-stopped
-    ports:
       - "5261:8080"
     depends_on:
       db-postgres:
@@ -22,7 +19,6 @@ services:
       FlightAssistant__Model: ${GATEGUIDE_OPENAI_MODEL:-gpt-4.1-mini}
       FlightAssistant__FallbackModels: ${GATEGUIDE_FALLBACK_MODELS:-}
       Npgsql__ConnectionString: "Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;"
-      ASPNETCORE_ENVIRONMENT: "Development"
     networks:
       - hackathon-network
 

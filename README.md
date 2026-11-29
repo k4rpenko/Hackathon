@@ -5,141 +5,125 @@
 
 A web application for an airport, featuring flight information, my ticket, an airport guide, and an AI assistant.
 
-### Tech Stack
+# Hackathon: GateGuide. Setup Guide
 
-- **Frontend:** React + Vite
-- **Backend:** ASP.NET API + Flight Parser
-- **Database:** PostgreSQL
-- **Infrastructure:** Docker
+The project has two parts:
 
-Everything except the frontend runs in Docker, so you don't need to install .NET on your machine.
+| Part | Folder | Stack | Port |
+|---|---|---|---|
+| Server (API + data parser + DB) | `Server/` | .NET 10, PostgreSQL 15, Docker | API `5261`, DB `5433` |
+| Client (web UI) | folder with `package.json` and `vite.config.ts` | React 19, Vite, Bun | `5173` |
 
 ## Prerequisites
 
-Make sure you have the following installed:
+- **Docker Desktop**: runs the server, parser and database.
+- **Bun** (https://bun.sh) or **Node.js 20+**: for the client.
+- The .NET SDK is **not required**. Migrations run through Docker.
 
-- [Git](https://git-scm.com/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (must be running)
-- [Node.js 20+](https://nodejs.org/)
-
-## Getting Started
-
-### 1. Clone the repository
+## 1. Clone the repository
 
 ```bash
-git clone https://github.com/<user>/Hackathon.git
+git clone <repository-URL>
 cd Hackathon
 ```
 
-### 2. Start the database
+## 2. The `perun.env` file (AI key)
 
-Navigate to the `Server` directory and start PostgreSQL:
+`perun.env` is not stored in git because it contains a secret key. Create it manually in the `Server/` folder, next to `compose.yaml`:
+
+```env
+PERUN_BASE_URL=https://api.telit-hackathon2026.com/v1
+PERUN_API_KEY=<your_key>
+GATEGUIDE_OPENAI_MODEL=deepseek-v4.1-flash
+```
+
+The key is issued by the hackathon organizers. Add `perun.env` to `.gitignore` and never publish the key.
+
+## 3. Start the server
+
+Run all commands from the `Server/` folder (where `compose.yaml` is):
 
 ```bash
 cd Server
-docker compose up -d db-postgres
+docker compose --env-file perun.env up -d --build
 ```
 
-### 3. Apply database migrations (first-time setup only)
+Three containers will start:
 
-Run the following command from the `Server` directory. This step may take a few minutes. Wait until the process finishes and displays `Done`.
+- `db-postgres`: the database (`localhost:5433`, user `admin`, password `12345`);
+- `server`: the API at `http://localhost:5261`;
+- `parsdata`: the parser for flights, weather and transit, which writes data to the DB.
 
-**Windows (Command Prompt / CMD):**
+### Database migrations (one time)
 
-```cmd
-docker run --rm -v "%cd%":/src -w /src --network hackathon_hackathon-network mcr.microsoft.com/dotnet/sdk:10.0 sh -c "dotnet restore Server/Server.csproj && dotnet tool install -g dotnet-ef --version 10.0.15 && /root/.dotnet/tools/dotnet-ef database update --project DALPostgresSQL --startup-project Server --connection 'Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;'"
+The server does not create tables on its own, so apply the migrations. The command must be on **one line**, run from `Server/`.
+
+**Windows (cmd):**
+
+```bat
+docker run --rm --network hackathon_hackathon-network -v "%cd%":/src -w /src -e FlightAssistant__BaseUrl=http://x -e FlightAssistant__ApiKey=x mcr.microsoft.com/dotnet/sdk:10.0 sh -c "dotnet tool install --global dotnet-ef --version 10.* && /root/.dotnet/tools/dotnet-ef database update --project DALPostgresSQL --startup-project Server --connection 'Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;'"
 ```
 
-**macOS / Linux / Windows PowerShell:**
+**Linux / macOS / PowerShell:** the same command, but use `"$(pwd)"` instead of `%cd%` (PowerShell: `"${PWD}"`).
+
+Success: the output ends with `Done.`. The message "No migrations were applied. The database is already up to date." is also fine.
+
+Then restart the parser so it starts filling the DB:
 
 ```bash
-docker run --rm -v "${PWD}:/src" -w /src --network hackathon_hackathon-network mcr.microsoft.com/dotnet/sdk:10.0 sh -c "dotnet restore Server/Server.csproj && dotnet tool install -g dotnet-ef --version 10.0.15 && /root/.dotnet/tools/dotnet-ef database update --project DALPostgresSQL --startup-project Server --connection 'Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;'"
+docker compose --env-file perun.env restart parsdata
 ```
 
-### 4. Start the backend and flight parser
+### Verify
 
-From the `Server` directory, run:
+Open Swagger: http://localhost:5261/swagger
+
+## 4. Start the client
+
+Open a new terminal window and go to the client folder (where `package.json` is):
 
 ```bash
-docker compose up -d --build
+cp env.example .env        # Windows cmd: copy env.example .env
+bun install
+bun dev
 ```
 
-The API will be available at:
-
-http://localhost:5261
-
-**Note:** After starting the backend, wait approximately 1–2 minutes for the flight parser to fetch and load flight data.
-
-### 5. Start the frontend
-
-Open a new terminal and navigate to the frontend directory (the directory containing `package.json`):
+Without Bun:
 
 ```bash
-cd ../<frontend-folder>
 npm install
 npm run dev
 ```
 
-Open the application in your browser:
+The client opens at http://localhost:5173. Requests to `/api` are proxied to the server (`VITE_PROXY_TARGET=http://localhost:5261` in `.env`).
 
-http://localhost:5173
+> If you are creating the client from scratch: `bun init --react`, then `bun dev`.
 
-🎉 You're all set!
-
-## Subsequent Runs
-
-After the initial setup, you can skip steps 1 and 3. Simply start the backend and frontend:
-
-**Start the backend and database:**
+## Useful commands
 
 ```bash
-cd Server
-docker compose up -d
+docker compose --env-file perun.env ps               # container status
+docker compose --env-file perun.env logs -f server   # API logs
+docker compose --env-file perun.env logs -f parsdata # parser logs
+docker compose --env-file perun.env down             # stop
+docker compose --env-file perun.env down -v          # stop and delete the DB
 ```
 
-**Start the frontend** (in a separate terminal):
+After changing server code, rebuild the images:
 
 ```bash
-cd ../<frontend-folder>
-npm run dev
+docker compose --env-file perun.env up -d --build
 ```
-
-## Stopping the Application
-
-To stop the backend and database containers:
-
-```bash
-cd Server
-docker compose down
-```
-
-Database data is preserved when using this command.
-
-To completely remove the database and all stored data, run:
-
-```bash
-docker compose down -v
-```
-
-**Warning:** This permanently deletes the database volume. You will need to repeat Step 3 (database migrations) before starting the application again.
 
 ## Troubleshooting
 
-| Problem | Solution |
+| Error | Fix |
 |---|---|
-| Website returns a 500 error or no data is displayed | Make sure you completed Step 3 and the migration process finished successfully with `Done`. |
-| `No flights found` | Wait 1–2 minutes. The flight parser may still be fetching flight data. |
-| `network hackathon_hackathon-network not found` | Make sure you completed Step 2 before running the migration command. |
-| `docker: command not found` or connection errors | Make sure Docker Desktop is installed and running. |
-
-### Viewing Backend Logs
-
-To inspect the latest 50 lines of backend logs, run:
-
-```bash
-docker compose logs server --tail 50
-```
-
----
-
-**Magenta Airport** — Your airport experience, simplified.
+| `couldn't find env file ...perun.env` | You are not in the `Server/` folder, or `perun.env` was not created. |
+| `mapping key "ports" already defined` | Duplicate `ports:` in `compose.yaml`; keep a single block. |
+| `'dotnet' is not recognized` | The .NET SDK is not needed; use the Docker command from the migrations step. |
+| `\` breaks the command in cmd | In Windows cmd, write the command on one line (`^` for line breaks). |
+| `The file '/src/DALPostgresSQL' could not be found` | Run from the outer `Server/` folder, not `Server/Server/`. |
+| `network hackathon_hackathon-network not found` | Check the name with `docker network ls` (it ends with `hackathon-network`). |
+| Port `5261`, `5433` or `5173` already in use | Close the program using it, or change the port in `compose.yaml` / `vite.config.ts`. |
+| Google login does not work | Set `GoogleAuth__ClientId` and `GoogleAuth__ClientSecret` in the `server` service `environment`. Without them the server runs without Google. |
