@@ -210,8 +210,12 @@ public sealed class KscBoard(IHttpClientFactory clients, IOptions<ParserOptions>
 
     private static bool TryTime(string s, out TimeOnly value)
     {
+        // An out parameter must be assigned even if the regex does not match.
+        value = default;
         var m = TimeRegex.Match(s);
-        return m.Success && TimeOnly.TryParseExact(m.Value, "H:mm", CultureInfo.InvariantCulture,
+        if (!m.Success) return false;
+
+        return TimeOnly.TryParseExact(m.Value, "H:mm", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out value);
     }
 

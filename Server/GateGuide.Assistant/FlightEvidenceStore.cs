@@ -12,20 +12,28 @@ public sealed class FlightEvidenceStore(DbContext db)
         "https://eur-lex.europa.eu/eli/reg/2004/261/oj/eng", "Articles 3 and 5–9", "reference");
 
     public Task<List<FlightMatch>> FindAsync(string prefix, AirportCode airport, PassengerStage stage,
-        DateOnly date, CancellationToken ct) =>
-        db.Set<FlightDB>().AsNoTracking()
+        DateOnly date, CancellationToken ct)
+    {
+        // Keep flight matching case-insensitive without depending on Npgsql's ILike
+        // extension in this project. PostgreSQL/EF Core translates these string operations.
+        var normalizedPrefix = prefix.Replace(" ", "").ToUpperInvariant();
+        return db.Set<FlightDB>().AsNoTracking()
             .Where(f => f.AirportCode == airport && f.Stage == stage && f.ServiceDateLocal == date &&
-                        EF.Functions.ILike(f.FlightNumber.Replace(" ", ""), prefix + "%"))
-            .OrderByDescending(f => f.FlightNumber == prefix).ThenBy(f => f.ScheduledAtUtc).ThenBy(f => f.Id)
+                        f.FlightNumber.Replace(" ", "").ToUpper().StartsWith(normalizedPrefix))
+            .OrderByDescending(f => f.FlightNumber.Replace(" ", "").ToUpper() == normalizedPrefix)
+            .ThenBy(f => f.ScheduledAtUtc).ThenBy(f => f.Id)
             .Take(5)
             .Select(f => new FlightMatch(f.Id, f.FlightNumber, airport.ToString(), stage.ToString(),
                 f.OtherAirportIataCode, f.ServiceDateLocal, f.ScheduledAtUtc))
             .ToListAsync(ct);
+    }
 
     internal Task<List<FlightMatch>> FindExactAsync(string number, AirportCode? airport,
-        PassengerStage? stage, DateOnly from, DateOnly to, CancellationToken ct) =>
-        db.Set<FlightDB>().AsNoTracking()
-            .Where(f => EF.Functions.ILike(f.FlightNumber.Replace(" ", ""), number) &&
+        PassengerStage? stage, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var normalizedNumber = number.Replace(" ", "").ToUpperInvariant();
+        return db.Set<FlightDB>().AsNoTracking()
+            .Where(f => f.FlightNumber.Replace(" ", "").ToUpper() == normalizedNumber &&
                         f.ServiceDateLocal >= from && f.ServiceDateLocal <= to &&
                         (f.AirportCode == AirportCode.BTS || f.AirportCode == AirportCode.KSC) &&
                         (!airport.HasValue || f.AirportCode == airport) &&
@@ -35,6 +43,7 @@ public sealed class FlightEvidenceStore(DbContext db)
             .Select(f => new FlightMatch(f.Id, f.FlightNumber, f.AirportCode.ToString(), f.Stage.ToString(),
                 f.OtherAirportIataCode, f.ServiceDateLocal, f.ScheduledAtUtc))
             .ToListAsync(ct);
+    }
 
     internal async Task<EvidenceContext?> LoadAsync(long flightId, CancellationToken ct)
     {
