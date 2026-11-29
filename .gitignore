@@ -5,3 +5,6 @@
 /Server/Hash/obj
 /Server/ParsData/obj
 /Server/Server/obj
+/Server/.idea
+/Server/GateGuide.Assistant/obj
+*.env

@@ -1,4 +1,4 @@
-﻿
+
 name: hackathon
 
 services:
@@ -7,6 +7,8 @@ services:
     build:
       context: .
       dockerfile: Server/Dockerfile
+    ports:
+      - "8080:8080"
     restart: unless-stopped
     ports:
       - "5261:8080"
@@ -14,6 +16,11 @@ services:
       db-postgres:
         condition: service_healthy
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      FlightAssistant__BaseUrl: ${PERUN_BASE_URL}
+      FlightAssistant__ApiKey: ${PERUN_API_KEY}
+      FlightAssistant__Model: ${GATEGUIDE_OPENAI_MODEL:-gpt-4.1-mini}
+      FlightAssistant__FallbackModels: ${GATEGUIDE_FALLBACK_MODELS:-}
       Npgsql__ConnectionString: "Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;"
       ASPNETCORE_ENVIRONMENT: "Development"
     networks:
