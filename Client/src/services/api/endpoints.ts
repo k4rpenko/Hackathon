@@ -14,4 +14,10 @@ export const ENDPOINTS = {
     logout: '/api/auth/logout',
     google: '/api/auth/google',
   },
+  assistant: {
+    ask: '/api/assistant/ask',
+    flights: '/api/assistant/flights',
+    delayPlan: '/api/assistant/delay-plan',
+    stayPlan: '/api/assistant/stay-plan',
+  },
 } as const

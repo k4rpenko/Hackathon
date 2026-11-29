@@ -33,7 +33,7 @@ export function Assistant() {
         </ul>
 
         <div className={styles.note}>
-          <span>●</span> Template mode: answers come from a local knowledge base.
+          <span>●</span> Live: answers come from the GateGuide backend with sources. Nothing is booked in chat.
         </div>
       </aside>
 

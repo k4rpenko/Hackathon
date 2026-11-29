@@ -1,50 +1,98 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import styles from './AssistantChat.module.css'
-import { QUICK_PROMPTS, findAnswer, type AssistantAnswer } from '../../services/assistant.data'
+import blocks from './blocks/Blocks.module.css'
+import { useAssistantChat } from '../../hooks/useAssistantChat'
+import type { AssistantAnswerDto } from '../../data/dto'
+import { answerBadge } from '../../utils/assistant'
+import { DelayPlanBlock } from './blocks/DelayPlanBlock'
+import { StayPlanBlock } from './blocks/StayPlanBlock'
+import { EvidenceCards } from './blocks/EvidenceCards'
+import { ArrivalPlanBlock } from './blocks/ArrivalPlanBlock'
+import { FlightMatches } from './blocks/FlightMatches'
 
-type Message =
-  | { id: number; role: 'user'; text: string }
-  | { id: number; role: 'assistant'; answer: AssistantAnswer; time: string }
-
-const VERIFICATION_TEXT = {
-  verified: '✓ Verified',
-  partial: '⚠ Partially Verified',
-  unverified: '✕ Not Verified',
-}
+// Phrases the backend recognises (see GateGuide.Assistant/*Guide.cs).
+const QUICK_PROMPTS = [
+  'Затримка рейсу в BTS, де почекати?',
+  'Де переночувати біля KSC?',
+  'Як дістатися з аеропорту KSC до міста?',
+  'Flight delay in Košice',
+]
 
 interface AssistantChatProps {
   full?: boolean // bigger version for the /assistant page
 }
 
+function AnswerView({ answer, time, pending, onAsk }: {
+  answer: AssistantAnswerDto
+  time: string
+  pending: boolean
+  onAsk: (q: string) => void
+}) {
+  const badge = answerBadge(answer.state)
+  const limited = answer.state === 'assistantUnavailable'
+  const showStay = !!answer.stay
+  return (
+    <div className={styles.answer}>
+      <div className={styles.answerTop}>
+        {badge ? <span className={`${blocks.pill} ${blocks[badge.tone]}`}>{badge.label}</span> : <span />}
+        <span className={styles.checked}>
+          {answer.flightNumber ? `${answer.flightNumber} · ` : ''}{time}
+        </span>
+      </div>
+
+      {limited && (
+        <div className={blocks.limited} role="status">
+          <span aria-hidden>⚠</span>
+          <span>AI is temporarily unavailable. The data below comes straight from sources.</span>
+        </div>
+      )}
+
+      {answer.message && <p className={styles.text}>{answer.message}</p>}
+
+      {answer.matches && answer.matches.length > 0 && (
+        <FlightMatches matches={answer.matches} disabled={pending} onPick={onAsk} />
+      )}
+
+      {/* Render order from the server: delay → stay → cards → arrival (arrival only without stay) */}
+      {answer.delay && <DelayPlanBlock plan={answer.delay} />}
+      {answer.stay && <StayPlanBlock plan={answer.stay} />}
+      <EvidenceCards cards={answer.cards} />
+      {answer.arrival && !showStay && <ArrivalPlanBlock plan={answer.arrival} />}
+
+      {answer.delay && !answer.stay && (
+        <div className={blocks.actions}>
+          <button
+            type="button"
+            className={blocks.btn}
+            disabled={pending}
+            onClick={() => onAsk(`Інші варіанти: де переночувати ${answer.delay!.airport}`)}
+          >
+            🛏 Other options: stay overnight
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AssistantChat({ full = false }: AssistantChatProps) {
-  const [messages, setMessages] = useState<Message[]>([])
+  const { messages, pending, ask, reset } = useAssistantChat()
   const [input, setInput] = useState('')
-  const [typing, setTyping] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
-  }, [messages, typing])
+  }, [messages, pending])
 
-  function ask(text: string) {
-    const question = text.trim()
-    if (!question || typing) return
-
-    setMessages((prev) => [...prev, { id: Date.now(), role: 'user', text: question }])
+  function send(text: string) {
+    if (!text.trim() || pending) return
     setInput('')
-    setTyping(true)
-
-    // Fake "thinking" delay. Replace with a real API call later.
-    setTimeout(() => {
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      setMessages((prev) => [...prev, { id: Date.now(), role: 'assistant', answer: findAnswer(question), time }])
-      setTyping(false)
-    }, 900)
+    void ask(text)
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    ask(input)
+    send(input)
   }
 
   return (
@@ -55,79 +103,36 @@ export function AssistantChat({ full = false }: AssistantChatProps) {
           <h3 className={styles.headTitle}>Ask the Airport AI</h3>
           <p className={styles.headText}>Answers grounded strictly in official BTS & KSC sources</p>
         </div>
-        <span className={styles.trust}>● Trust Mode</span>
+        {messages.length > 0
+          ? <button type="button" className={styles.trust} onClick={reset}>↺ New chat</button>
+          : <span className={styles.trust}>● Trust Mode</span>}
       </div>
 
-      <div className={styles.messages} ref={listRef}>
+      <div className={styles.messages} ref={listRef} aria-live="polite">
         {messages.length === 0 && (
           <div className={styles.empty}>
             <div className={styles.emptyIcon}>✦</div>
-            <p>Ask anything about your flight, the terminal, or getting to Košice.</p>
+            <p>Write your flight number and date (e.g. FR1234 2026-12-01), or ask where to wait, sleep or how to get to the city.</p>
           </div>
         )}
 
-        {messages.map((m) =>
-          m.role === 'user' ? (
-            <div key={m.id} className={styles.user}>{m.text}</div>
-          ) : (
-            <div key={m.id} className={styles.answer}>
-              <div className={styles.answerTop}>
-                <span className={`${styles.badge} ${styles[m.answer.verification]}`}>
-                  {VERIFICATION_TEXT[m.answer.verification]}
-                </span>
-                <span className={styles.checked}>Checked {m.time}</span>
+        {messages.map((m) => {
+          if (m.role === 'user') return <div key={m.id} className={styles.user}>{m.text}</div>
+          if (m.role === 'error') {
+            return (
+              <div key={m.id} className={styles.error} role="alert">
+                <span>✕ {m.text}</span>
+                <button type="button" className={blocks.linkBtn} disabled={pending} onClick={() => ask(m.retry, { showUser: false })}>
+                  Try again
+                </button>
               </div>
+            )
+          }
+          return <AnswerView key={m.id} answer={m.answer} time={m.time} pending={pending} onAsk={send} />
+        })}
 
-              {m.answer.sections.map((s, i) => (
-                <div key={i} className={styles.section}>
-                  <h4>{i + 1}. {s.title}:</h4>
-                  <p>{s.text}</p>
-                </div>
-              ))}
-
-              {m.answer.citations.length > 0 && (
-                <>
-                  <p className={styles.label}>Source citations</p>
-                  {m.answer.citations.map((c, i) => (
-                    <a
-                      key={i}
-                      href={c.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${styles.citation} ${c.outdated ? styles.outdated : ''}`}
-                    >
-                      <span>{c.outdated ? '●' : '✓'}</span>
-                      <b>{c.title}</b> • {c.note}
-                      <span className={styles.arrow}>↗</span>
-                    </a>
-                  ))}
-                </>
-              )}
-
-              {m.answer.fallback && (
-                <>
-                  <p className={styles.divider}>Missing data honesty fallback</p>
-                  <div className={styles.fallback}>
-                    <div className={styles.fallbackTop}>
-                      <span className={styles.noLive}>✕ No Live Data</span>
-                      <span className={styles.fallbackTag}>{m.answer.fallback.tag}</span>
-                    </div>
-                    <h4>{m.answer.fallback.title}</h4>
-                    <p>{m.answer.fallback.text}</p>
-                    <div className={styles.fallbackActions}>
-                      {m.answer.fallback.actions.map((a) => (
-                        <a key={a.text} href={a.href} target="_blank" rel="noopener noreferrer">{a.text}</a>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          )
-        )}
-
-        {typing && (
-          <div className={styles.typing}>
+        {pending && (
+          <div className={styles.typing} aria-label="Assistant is typing">
             <span /><span /><span />
           </div>
         )}
@@ -137,7 +142,7 @@ export function AssistantChat({ full = false }: AssistantChatProps) {
         <p className={styles.label}>Quick context prompts</p>
         <div className={styles.prompts}>
           {QUICK_PROMPTS.map((p) => (
-            <button key={p} type="button" className={styles.prompt} onClick={() => ask(p)}>
+            <button key={p} type="button" className={styles.prompt} disabled={pending} onClick={() => send(p)}>
               {p}
             </button>
           ))}
@@ -147,10 +152,12 @@ export function AssistantChat({ full = false }: AssistantChatProps) {
           <input
             className={styles.input}
             value={input}
+            maxLength={2000}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask in English, Slovak, Ukrainian..."
+            aria-label="Your question"
           />
-          <button className={styles.send} type="submit" disabled={!input.trim() || typing} aria-label="Send">
+          <button className={styles.send} type="submit" disabled={!input.trim() || pending} aria-label="Send">
             →
           </button>
         </form>
