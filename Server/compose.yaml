@@ -8,11 +8,14 @@ services:
       context: .
       dockerfile: Server/Dockerfile
     restart: unless-stopped
+    ports:
+      - "5261:8080"
     depends_on:
       db-postgres:
         condition: service_healthy
     environment:
       Npgsql__ConnectionString: "Host=db-postgres;Port=5432;Database=postgres;Username=admin;Password=12345;"
+      ASPNETCORE_ENVIRONMENT: "Development"
     networks:
       - hackathon-network
 
