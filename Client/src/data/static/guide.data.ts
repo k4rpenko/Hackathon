@@ -105,3 +105,63 @@ export const GUIDE_TABS: GuideTabConfig[] = [
     transportTitle: 'Getting Into Košice',
   },
 ]
+/** Airport-specific guide sections. They must follow the home BTS/KSC selector.
+ * Static service listings are reference information, NEVER an assertion that a desk is open now.
+ */
+const KSC_SERVICES: Service[] = [
+  { icon: 'i', title: 'Airport information', subtitle: 'Passenger terminal', info: 'Ask staff to confirm opening hours and location', badge: 'check', badgeText: 'Check on site' },
+  { icon: '♿', title: 'Assistance services', subtitle: 'PRM / special assistance', info: 'Arrange requirements with the airport or airline before travel', badge: 'check', badgeText: 'Confirm access' },
+  { icon: '☕', title: 'Food & refreshments', subtitle: 'Terminal facilities', info: 'Opening hours are not verified', badge: 'check', badgeText: 'Hours unknown' },
+  { icon: '🚗', title: 'Car hire & transfers', subtitle: 'Airport terminal', info: 'Vehicle availability and desk hours are not confirmed', badge: 'check', badgeText: 'Check on site' },
+]
+
+export const KSC_GUIDE_TABS: GuideTabConfig[] = [
+  {
+    id: 'departure', label: '1. Departure', rulesTitle: 'Before You Fly · KSC',
+    servicesTitle: 'Terminal services · Košice', servicesLocation: 'KSC passenger terminal',
+    services: KSC_SERVICES, transportTitle: 'Getting to Košice Airport',
+  },
+  {
+    id: 'disruption', label: '2. Disruption plan', rulesTitle: 'Delayed or cancelled · KSC',
+    servicesTitle: 'Where to get help · Košice', servicesLocation: 'KSC passenger terminal',
+    services: [
+      { icon: 'i', title: 'Airport information', subtitle: 'Terminal', info: 'Confirm the latest instructions with airport staff', badge: 'check', badgeText: 'Confirm' },
+      { icon: '✈', title: 'Your airline', subtitle: 'Check-in / airline contact', info: 'Request rebooking, assistance and written updates from your airline', badge: 'check', badgeText: 'Confirm' },
+    ],
+    transportTitle: 'Onward transport from Košice',
+    staticTransport: [{
+      label: 'Public transport', title: 'Bus 23 to Košice station',
+      options: [
+        { icon: '🚌', title: 'DPMK bus line 23', text: 'Connects the airport and Staničné námestie; check departures with DPMK.' },
+        { icon: '🚆', title: 'Rail connections', text: 'Check onward departures at the main railway station.' },
+      ],
+      action: { text: 'Transport information', href: 'https://www.airportkosice.sk/en/for-passengers/transport-to-the-airport' },
+    }],
+  },
+  {
+    id: 'arrival', label: '3. Arrival', rulesTitle: 'After You Land · KSC',
+    servicesTitle: 'Arrivals services · Košice', servicesLocation: 'KSC passenger terminal',
+    services: KSC_SERVICES, transportTitle: 'Getting into Košice',
+  },
+]
+
+export const BTS_GUIDE_TABS: GuideTabConfig[] = GUIDE_TABS.map(tab => {
+  const base = { ...tab, label: tab.label.replace(/\s*\((?:BTS|KSC)\)/g, '') }
+  if (tab.id === 'arrival') return {
+    ...base, rulesTitle: 'After You Land · BTS', servicesLocation: 'BTS Terminal 1',
+    servicesTitle: 'Arrivals services · Bratislava', transportTitle: 'Getting into Bratislava',
+    services: [
+      { icon: 'i', title: 'Information desk', subtitle: 'Airport terminal', info: 'Ask staff to verify desk hours and location', badge: 'check' as Badge, badgeText: 'Check on site' },
+      { icon: '🚌', title: 'Bus 61 / N61', subtitle: 'To Hlavná stanica', info: 'See the official DPB timetable for departures', badge: 'check' as Badge, badgeText: 'Check timetable' },
+      { icon: '🚕', title: 'Taxi / Bolt', subtitle: 'Airport pickup', info: 'Confirm price and pickup point in the provider app', badge: 'check' as Badge, badgeText: 'Check app' },
+    ],
+  }
+  return {
+    ...base,
+    servicesTitle: tab.id === 'departure' ? 'Terminal services · Bratislava' : 'Where to get help · Bratislava',
+    services: tab.services.map(service => ({
+      ...service, badge: 'check' as Badge, badgeText: 'Check on site',
+      info: `${service.info} · Live opening status not verified`,
+    })),
+  }
+})

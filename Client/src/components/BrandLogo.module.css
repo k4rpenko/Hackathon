@@ -1,0 +1,36 @@
+.logo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: #fff;
+  color: #15202b;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+.mark { width: 88px; height: 45px; }
+.wordmark { width: 148px; height: 52px; }
+.mini { width: 72px; height: 34px; padding: 4px; }
+.fallback {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 1.1;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+@media (max-width: 430px) {
+  .mark { width: 72px; height: 42px; }
+  .wordmark { width: 110px; height: 47px; }
+}

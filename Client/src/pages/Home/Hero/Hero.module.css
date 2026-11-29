@@ -105,3 +105,23 @@
     .block { display: block; padding: 10px 12px; border-radius: 16px; }
     .blockContainer { flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
     .select { max-width: 100%; flex: 1; }}
+/* Real airport selector — the entire dashboard follows the selected airport. */
+.airportSwitcher { display: flex; gap: 6px; width: fit-content; margin: 18px 0 12px; padding: 4px; border: 1px solid #39393d; background: #1e1e23; border-radius: 10px; }
+.airportOption { border-radius: 7px; padding: 10px 15px; color: #bcbcc4; font-size: 13px; font-weight: 600; background: transparent; }
+.airportOption span { margin-left: 4px; color: inherit; opacity: .8; }
+.airportOption:hover { color: #fff; }
+.airportActive { background: #e20074; color: #fff; }
+.heroHeading { display: flex; align-items: center; gap: 12px; }
+.heroHeading h2 { margin: 0; }
+.airportOption:focus-visible { outline: 2px solid #ff65b1; outline-offset: 2px; }
+@media (max-width: 600px) { .airportSwitcher { width: 100%; } .airportOption { flex: 1; } .heroHeading { align-items: flex-start; } }
+
+.airportPicker { display: flex; margin: 20px 0 16px; }
+@media (max-width: 600px) { .airportPicker { display: block; } }
+
+/* Labels wrap rather than hiding the Košice message on small screens. */
+.info { line-height: 1.4; color: #dddde2; max-width: 620px; }
+.block { max-width: 100%; }
+.blockContainer { max-width: 100%; }
+.select { min-width: 0; }
+@media (max-width: 800px) { .heroHeading { flex-wrap: wrap; } .blockContainer { flex-wrap: wrap; } }

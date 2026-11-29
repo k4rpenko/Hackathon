@@ -20,6 +20,7 @@ public sealed class AirportController : ControllerBase
     }
 
     [HttpGet("flights")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<IReadOnlyList<FlightDto>>> GetFlights([FromQuery] FlightSearchFilterDto filter, CancellationToken ct)
     {
         try
@@ -50,6 +51,7 @@ public sealed class AirportController : ControllerBase
 
 
     [HttpGet("flights/{id:long}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<FlightDto>> GetFlight([FromRoute] long id, CancellationToken ct)
     {
         try

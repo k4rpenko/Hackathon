@@ -24,6 +24,26 @@ internal static partial class StayGuide
 {
     private static readonly DateOnly CheckedOn = new(2026, 11, 29);
 
+    // Display images only: externally hosted by the original publisher.
+    // Credits are shown in the UI; never imply room availability or partnership.
+    // For production, use property-approved photos / Booking's licensed API.
+    private static readonly IReadOnlyDictionary<string, (string Url, string Credit)> HotelPhotos =
+        new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AC Hotel by Marriott Bratislava Old Town"] =
+                ("https://cache.marriott.com/content/dam/marriott-digital/ar/emea/hws/b/btsar/en_us/photo/unlimited/assets/ar-btsar-hotel-entrance-29469-24416.jpg", "Photo: Marriott"),
+            ["Hotel Saffron"] =
+                ("https://cf.bstatic.com/xdata/images/hotel/max1024x768/7456802.jpg?k=a7bd5d8a723e6d83912fd090eac98f1f9b1fbd69926ea5245c8016f7359a6f9e&o=", "Photo: Booking.com"),
+            ["Radisson Blu Carlton Hotel"] =
+                ("https://cf.bstatic.com/xdata/images/hotel/max1024x768/232797742.jpg?k=ee074859749985532edf157f46291da58966daa2dea515d9f7f4a5a4f4181ae1&o=", "Photo: Booking.com"),
+            ["DoubleTree by Hilton Košice"] =
+                ("https://visitkosice.org/_ipx/f_webp/https%3A/storage.googleapis.com/deeply-flowing-wolf/Sn%25C3%25ADmka_obrazovky_2022-05-23_o_17.21.44.png", "Photo: Visit Košice"),
+            ["Hotel Yasmin Košice"] =
+                ("https://cf.bstatic.com/xdata/images/hotel/max1024x768/73151463.jpg?hp=1&k=dfcc4906ccf11dd89fcf4700f73877e82ca620db71872ff522692d2ace91d8ea&o=", "Photo: Booking.com"),
+            ["Boutique Hotel Bristol"] =
+                ("https://cf.bstatic.com/xdata/images/hotel/max1024x768/303034711.jpg?k=e31ce15351b20ab5d80de87e3b2fd715c002c0dedf3326e7e9347a7da25fff9c&o=", "Photo: Booking.com")
+        };
+
     internal static StayPlan For(AirportCode airport, string trigger, DateTimeOffset? landingEtaUtc = null, string? etaSource = null)
     {
         var plan = ArrivalGuide.For(airport, "");
@@ -32,7 +52,9 @@ internal static partial class StayGuide
             // Only Hotel Saffron's Booking page was re-checked. The other links come from the existing arrival data.
             var verified = hotel.Url.EndsWith("/saffron.html", StringComparison.Ordinal);
             var status = verified ? "reference" : "needs_verification";
-            return new StayOption($"s{i + 1}", hotel.Name, "hotel", null, null, null, null, hotel.Url, status,
+            HotelPhotos.TryGetValue(hotel.Name, out var photo);
+            return new StayOption($"s{i + 1}", hotel.Name, "hotel", null, null,
+                photo.Url, photo.Credit, hotel.Url, status,
                 [new SourceCard("Booking.com", hotel.Name, hotel.Url, "Property page", status, CheckedOn: CheckedOn,
                     ReviewAfter: CheckedOn.AddDays(30))]);
         }).ToArray();

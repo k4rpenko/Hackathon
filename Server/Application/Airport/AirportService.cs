@@ -1,6 +1,7 @@
 
 using Core.DTO;
 using Core.Entities;
+using Core.Enums;
 using Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,15 +23,29 @@ public sealed class AirportService : IAirportService
         if (filter.Page < 1 || filter.PageSize is < 1 or > 100) throw new ArgumentException("Invalid pagination parameters.");
         if (string.IsNullOrWhiteSpace(filter.Airport)) throw new ArgumentException("Airport code is required.");
 
-        var query = _db.Set<FlightDB>().AsNoTracking().AsQueryable();
+        if (!Enum.TryParse<AirportCode>(filter.Airport.Trim(), true, out var airportCode) ||
+            !Enum.IsDefined(airportCode))
+            throw new ArgumentException("Airport must be BTS or KSC.");
+
+        var query = _db.Set<FlightDB>().AsNoTracking().Where(x => x.AirportCode == airportCode);
+
+        if (!string.IsNullOrWhiteSpace(filter.Stage))
+        {
+            if (!Enum.TryParse<PassengerStage>(filter.Stage.Trim(), true, out var stage) ||
+                !Enum.IsDefined(stage))
+                throw new ArgumentException("Invalid arrival/departure stage.");
+            query = query.Where(x => x.Stage == stage);
+        }
 
         if (filter.Date.HasValue) query = query.Where(x => x.ServiceDateLocal == filter.Date.Value);
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var search = $"%{filter.Search.Trim()}%";
+            var normalized = $"%{filter.Search.Trim().Replace(" ", "").ToUpperInvariant()}%";
 
             query = query.Where(x => EF.Functions.ILike(x.FlightNumber, search) ||
+                                     EF.Functions.ILike(x.FlightNumber.Replace(" ", ""), normalized) ||
                                      EF.Functions.ILike(x.OperatingCarrier ?? "", search) ||
                                      EF.Functions.ILike(x.OtherAirportIataCode ?? "", search));
         }
@@ -49,11 +64,7 @@ public sealed class AirportService : IAirportService
 
         var flights = await query.OrderBy(x => x.ScheduledAtUtc).ToListAsync(ct);
 
-        IEnumerable<FlightDB> selected = flights.Where(x => string.Equals(x.AirportCode.ToString(), filter.Airport.Trim(), StringComparison.OrdinalIgnoreCase));
-
-        if (!string.IsNullOrWhiteSpace(filter.Stage)) selected = selected.Where(x => string.Equals(x.Stage.ToString(), filter.Stage.Trim(), StringComparison.OrdinalIgnoreCase));
-
-        var mapped = await MapFlightsAsync(selected.ToList(), ct);
+        var mapped = await MapFlightsAsync(flights, ct);
 
         IEnumerable<FlightDto> result = mapped;
 
@@ -64,11 +75,17 @@ public sealed class AirportService : IAirportService
 
     public async Task<IReadOnlyList<FlightDto>> GetFlightsAsync(string airportCode, CancellationToken ct)
     {
-        var flights = await _db.Set<FlightDB>().AsNoTracking().OrderByDescending(x => x.Id).Take(1000).ToListAsync(ct);
+        if (!Enum.TryParse<AirportCode>(airportCode.Trim(), true, out var airport) || !Enum.IsDefined(airport))
+            throw new ArgumentException("Airport must be BTS or KSC.");
 
-        var selected = flights.Where(x => string.Equals(x.AirportCode.ToString(), airportCode, StringComparison.OrdinalIgnoreCase)).Take(100).ToList();
+        // Filter in SQL before limiting. Otherwise 1000 newer BTS flights could
+        // hide all KSC flights and the API would incorrectly appear empty.
+        var flights = await _db.Set<FlightDB>().AsNoTracking()
+            .Where(x => x.AirportCode == airport)
+            .OrderByDescending(x => x.ScheduledAtUtc)
+            .Take(100).ToListAsync(ct);
 
-        return await MapFlightsAsync(selected, ct);
+        return await MapFlightsAsync(flights, ct);
     }
 
     public async Task<FlightDto?> GetFlightAsync(long id, CancellationToken ct)
@@ -90,7 +107,8 @@ public sealed class AirportService : IAirportService
 
         var observations = await _db.Set<FlightObservationDB>().AsNoTracking().Where(x => ids.Contains(x.FlightId)).ToListAsync(ct);
 
-        var latest = observations.GroupBy(x => x.FlightId).ToDictionary(x => x.Key, x => x.OrderByDescending(o => o.RetrievedAtUtc).First());
+        var latest = observations.GroupBy(x => x.FlightId).ToDictionary(x => x.Key, x => x.OrderByDescending(o => o.SourceKey == "airportkosice.schedule" ? 0 : 1)
+            .ThenByDescending(o => o.RetrievedAtUtc).First());
 
         return flights.Select(f =>
         {

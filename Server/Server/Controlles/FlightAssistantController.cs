@@ -14,6 +14,7 @@ public sealed partial class FlightAssistantController(FlightEvidenceStore eviden
     IWebHostEnvironment environment) : ControllerBase
 {
     [HttpGet("flights")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<IReadOnlyList<FlightMatch>>> Find(
         [FromQuery] string? number, [FromQuery] string? airport, [FromQuery] string? stage,
         [FromQuery] DateOnly date, CancellationToken ct)

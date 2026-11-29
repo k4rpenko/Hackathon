@@ -8,7 +8,7 @@
 | `DataSources` | `DataSourcesParser` | `SourceCatalog.cs` (картки джерел) | при старті + раз на добу |
 | `Airports` | `AirportsParser` | OurAirports (public domain) | раз на добу |
 | `Airlines` | `AirlinesParser` (+ `FlightWriter` додає нових) | OpenFlights (ODbL) | раз на добу |
-| `Flights` | `FlightsParser` | Avionio (BTS+KSC), офіційне табло bts.aero | **кожну хвилину** |
+| `Flights` | `FlightsParser` | Avionio (BTS+KSC), офіційні табло bts.aero / airportkosice.sk та плановий розклад KSC | **кожну хвилину** |
 | `FlightObservations` | `FlightsParser` / `FlightWriter` | ті самі (кожне джерело = окремі спостереження) | **кожну хвилину** |
 | `Aircraft` | `AircraftParser` | adsb.lol (ADS-B) + adsbdb.com | **кожну хвилину** |
 | `TransitDepartures` | `TransitParser` | GTFS DPB (CC-BY-4.0) для BTS; CSV/GTFS для KSC | щогодини (ETag), вікно дат — щодня |
@@ -44,8 +44,7 @@ dotnet run -- probe iata "LONDON-STANSTED"
 ## Чесно про обмеження (що я НЕ зміг перевірити)
 1. Я не міг скомпілювати й запустити код (у моєму середовищі немає .NET SDK та доступу до цих сайтів).
    Селектори писані за текстовими копіями сторінок; можливі дрібні помилки першої збірки. Командою `probe` це видно за хвилину.
-2. Офіційне онлайн-табло KSC (airportkosice.sk) я не знайшов -> KSC-рейси беруться з Avionio.
-   Якщо знайдете URL — додайте ще один `BoardRow`-джерело за зразком `BtsBoard`.
+2. Для KSC додано окремі парсери офіційного табло й планового розкладу. Їхній live HTML може бути JS-only; при 0 рядків дивіться `probe ksc ...`.
 3. URL прильотів bts.aero (`current-arrivals`) складено за аналогією з підтвердженим `current-departures`.
 4. Для KSC немає публічного GTFS (не знайшов). Лінію 23 заповніть вручну в `Data/ksc_line23.csv`
    (формат: `route,stop,direction,days,time`, де `days` — цифри ISO 1=Пн…7=Нд, напр. `23,Letisko,Staničné námestie,12345,HH:mm`)
@@ -55,3 +54,41 @@ dotnet run -- probe iata "LONDON-STANSTED"
 7. Умови використання: Avionio і bts.aero — скрейпінг сторінок (опитування раз на хвилину, зі своїм User-Agent);
    adsb.lol — некомерційне використання, ≤1 запит/сек. Для хакатону прийнятно; у питчі вказуйте джерела.
 8. Довідник OpenFlights застарілий (останнє оновлення ~2017), тому нових перевізників з табло додає `FlightWriter`.
+
+## Офіційний імпорт KSC (додано 29.11.2026)
+
+Замість залежності лише від Avionio, `FlightsParser` тепер незалежно запитує:
+- **airportkosice.live**: `https://www.airportkosice.sk/en?offset=0&tab=departures|arrivals` — фактичні зміни, статус, gate *лише якщо HTML містить рядки*.
+- **airportkosice.schedule**: `https://www.airportkosice.sk/en/for-passengers/flight-schedule` — **лише заплановані** рейси. Рядки додаються тільки якщо HTML однозначно позначає активну дату. Запит `tab=` може не підтримуватися сайтом — парсер звіряє напрямок таблиці й не переписує приліт вильотом.
+
+Два джерела мають різні SourceKey. У базі даних вони з'являться в `DataSources` автоматично при старті ParsData.
+
+Перевірка без БД (в каталозі `Server/ParsData`):
+```
+dotnet run -- probe ksc dep
+dotnet run -- probe ksc arr
+dotnet run -- probe ksc dep schedule
+dotnet run -- probe ksc arr schedule
+```
+
+Якщо бачите `0 рядків`, НЕ підставляйте демо-рейси в продуктивну БД: сайт може віддавати таблицю через JS, змінити верстку або заблокувати HTTP-клієнт. Порівняйте HTML та відкоригуйте `Boards/KscBoard.cs`. Інтернет і актуальну HTML-розмітку аеропорту в цьому середовищі збірки перевірити не вдалося.
+
+Налаштування: `Parser:KscLiveUrl`, `Parser:KscScheduleUrl`. Частота — `Parser:Intervals:FlightsSeconds`.
+
+### Перевірка парсера Košice та відображення в клієнті
+
+```bash
+cd Server
+dotnet run --project ParsData -- probe ksc-fixture   # автономний тест дат, не потребує інтернету
+dotnet run --project ParsData -- probe ksc dep       # запит до офіційного сайту
+dotnet run --project ParsData -- probe ksc arr
+dotnet run --project ParsData -- probe ksc dep schedule
+
+# docker compose запускає окремий контейнер parsdata, він записує в ту саму PostgreSQL БД:
+docker compose up -d --build parsdata server
+docker compose logs -f parsdata
+```
+
+Для перевірки вибірки після імпорту відкрийте `/api/airport/flights?airport=KSC&stage=Departure&page=1&pageSize=20` або `/api/airport/flights?airport=KSC&stage=Arrival&page=1&pageSize=20`. На сторінці Home оберіть **Košice (KSC)** — цей вибір має оновлювати також рейси й місцеві довідкові картки, а не лише заголовок.
+
+> На офіційному сайті інколи повертається лише заголовок табло без рядків. У такому випадку парсер чесно логує `0 рядків`, а не створює фіктивні рейси. `AirportFacts` не містить записів про конкретні рейси.

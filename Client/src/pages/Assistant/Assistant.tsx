@@ -1,44 +1,45 @@
 import { AssistantChat } from '../../components/AssistantChat/AssistantChat'
 import styles from './Assistant.module.css'
+import { useAirport } from '../../context/AirportContext'
 
 const TOPICS = [
-  { icon: '🛡', title: 'Security & baggage', text: 'Liquids, carry-on, checkpoint location' },
-  { icon: '✈', title: 'Flight disruptions', text: 'Delays, cancellations, EU 261 rights' },
-  { icon: '🚌', title: 'Transport', text: 'Bus, train and taxi from BTS and KSC' },
-  { icon: '✚', title: 'Terminal services', text: 'Pharmacy, food, PRM, family room' },
+  { number: '01', title: 'Security & baggage', text: 'Carry-on rules, checkpoints and practical guidance' },
+  { number: '02', title: 'Flight changes', text: 'Delays, cancellations and passenger rights' },
+  { number: '03', title: 'Getting around', text: 'Airport buses, taxi services and city transfers' },
+  { number: '04', title: 'Airport facilities', text: 'Food, waiting areas and passenger assistance' },
 ]
 
 export function Assistant() {
+  const { airport } = useAirport()
   return <div className="container">
     <div className={styles.assistant}>
+      <aside className={styles.side} aria-label="Assistant topics">
+        <div className={styles.intro}>
+          <p className={styles.eyebrow}>GateGuide / Travel support</p>
+          <h1 className={styles.title}>Your journey.<br /><span>Made simpler.</span></h1>
+          <p className={styles.text}>
+            Ask about {airport === 'BTS' ? 'Bratislava (BTS)' : 'Košice (KSC)'}. Get clear guidance, with supporting sources whenever available.
+          </p>
+        </div>
 
-      <aside className={styles.side}>
-        <h2 className={styles.title}>AI Assistant</h2>
-        <p className={styles.text}>
-          Ask about your trip from Bratislava to Košice. Every answer shows its sources
-          and says clearly when live data is missing.
-        </p>
-
-        <p className={styles.label}>What I can help with</p>
+        <p className={styles.label}>How we can help</p>
         <ul className={styles.topics}>
           {TOPICS.map((t) => (
-            <li key={t.title} className={styles.topic}>
-              <span className={styles.topicIcon}>{t.icon}</span>
+            <li key={t.number} className={styles.topic}>
+              <span className={styles.topicNumber}>{t.number}</span>
               <div>
-                <h4>{t.title}</h4>
+                <h3>{t.title}</h3>
                 <p>{t.text}</p>
               </div>
             </li>
           ))}
         </ul>
-
         <div className={styles.note}>
-          <span>●</span> Live: answers come from the GateGuide backend with sources. Nothing is booked in chat.
+          <span className={styles.noteDot} aria-hidden="true" />
+          <span>Airport facts are attributed to sources. Flights, transport and stays are not booked here.</span>
         </div>
       </aside>
-
-      <AssistantChat full />
-
+      <AssistantChat full key={airport} />
     </div>
   </div>
 }

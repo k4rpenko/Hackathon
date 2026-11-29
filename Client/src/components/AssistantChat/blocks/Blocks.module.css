@@ -207,3 +207,56 @@
 @media (max-width: 600px) {
   .stays { grid-auto-columns: 78%; }
 }
+
+/* Operator / booking brands in AI response cards. Images are externally hosted,
+   with CSS text fallback when third-party requests are blocked. */
+.brand {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 auto;
+  width: 126px;
+  max-width: 100%;
+  height: 45px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: #fff;
+  color: #111827;
+  overflow: hidden;
+}
+.brand img { display: block; width: 100%; max-height: 100%; object-fit: contain; }
+.brand_dpmk { width: 174px; }
+.brand_dpb { width: 168px; }
+.brand_bolt, .brand_booking { width: 102px; }
+.brandCompact { width: 73px; height: 28px; padding: 3px 6px; border-radius: 5px; }
+.brandCompact.brand_dpmk, .brandCompact.brand_dpb { width: 86px; }
+.brandFallback { font-size: 15px; font-weight: 850; white-space: nowrap; letter-spacing: -.03em; }
+.brand_bolt .brandFallback { color: #2dcf85; }
+.brand_booking .brandFallback { color: #003b95; font-size: 12px; }
+.providerGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.providerCard { display: grid; gap: 8px; align-content: start; border: 1px solid #33333b; border-radius: 12px; padding: 12px; background: #1b1b21; }
+.providerCard strong { color: #f8fafc; font-size: 13px; }
+.providerCard > span:last-child { color: #a5a5b1; font-size: 12px; line-height: 1.45; }
+.providerRow, .operatorStrip { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12px; color: #b5b7c1; margin-bottom: 12px; }
+.operatorStrip { margin: 0 0 10px; padding: 10px; border: 1px solid #33333b; border-radius: 12px; }
+.bookingPartner { display: flex; gap: 10px; align-items: center; font-size: 12px; line-height: 1.4; color: #b5b7c1; margin-top: 12px; }
+.photoCredit { font-size: 10px; color: #a6a6ae; }
+.btn .brand { margin-inline-end: 3px; }
+@media (max-width: 540px) { .providerGrid { grid-template-columns: 1fr; } .brand_dpmk, .brand_dpb { width: 145px; } .stays { grid-auto-columns: 80%; } }
+
+/* Embedded flight search (dedicated API, not AI guesswork) */
+.flightLookup { border: 1px solid #34323a; border-radius: 13px; padding: 12px; background: #15151b; }
+.lookupTop { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 9px; }
+.lookupTop strong { font-size: 13px; color: #f9fafb; }
+.lookupTop span { font-size: 11px; color: #b4b5be; }
+.lookupForm { display: flex; align-items: stretch; flex-wrap: wrap; gap: 7px; }
+.lookupInput, .lookupSelect, .lookupDate { min-height: 40px; border-radius: 8px; border: 1px solid #44424a; background: #24242a; color: #f9fafb; padding: 7px 10px; font: inherit; font-size: 12px; }
+.lookupInput { flex: 1 1 130px; min-width: 100px; }
+.lookupSelect { flex: 0 1 auto; }
+.lookupDate { flex: 0 1 132px; min-width: 110px; color-scheme: dark; }
+.lookupForm .btn { min-height: 40px; padding: 6px 12px; }
+.lookupInput:focus-visible, .lookupSelect:focus-visible, .lookupDate:focus-visible { outline: 2px solid #ff4ca3; outline-offset: 2px; }
+.lookupResult { display: grid; gap: 8px; margin-top: 10px; font-size: 12px; line-height: 1.5; color: #d1d5db; }
+.lookupError { color: #fca5a5; }
+.lookupMatches { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .lookupForm .btn { flex-grow: 1; } .lookupDate { flex-grow: 1; } }

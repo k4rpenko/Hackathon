@@ -7,6 +7,8 @@ public static class SourceCatalog
 {
     public const string Avionio = "avionio.board";
     public const string BtsBoard = "bts.aero.flights";
+    public const string KscLive = "airportkosice.live";
+    public const string KscSchedule = "airportkosice.schedule";
     public const string AdsbLol = "adsb.lol.live";
     public const string AdsbDb = "adsbdb.aircraft";
     public const string OurAirports = "ourairports.airports";
@@ -16,6 +18,8 @@ public static class SourceCatalog
     public static readonly DataSourceDB[] All =
     [
         new() { Key = BtsBoard, Publisher = "Letisko M. R. Štefánika – Airport Bratislava, a.s.", Title = "Arrivals / Departures (official flight board)", Url = "https://www.bts.aero/en/flights/arrivals-departures/", Section = "Current departures / arrivals" },
+        new() { Key = KscLive, Publisher = "Letisko Košice – Airport Košice, a.s.", Title = "Official live departures / arrivals board", Url = "https://www.airportkosice.sk/en", Section = "Departures / Arrivals" },
+        new() { Key = KscSchedule, Publisher = "Letisko Košice – Airport Košice, a.s.", Title = "Official flight schedule (planned times)", Url = "https://www.airportkosice.sk/en/for-passengers/flight-schedule", Section = "Flight schedule" },
         new() { Key = Avionio, Publisher = "Avionio.com", Title = "Live departures & arrivals boards (BTS, KSC)", Url = "https://www.avionio.com/en/airports-by-country/sk", Section = "Slovakia airports" },
         new() { Key = AdsbLol, Publisher = "adsb.lol community ADS-B network", Title = "Live aircraft positions API (non-commercial)", Url = "https://api.adsb.lol/docs", Section = "v2/point" },
         new() { Key = AdsbDb, Publisher = "adsbdb.com", Title = "Aircraft & callsign route database", Url = "https://www.adsbdb.com/", Section = "v0/aircraft, v0/callsign" },

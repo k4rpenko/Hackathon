@@ -13,7 +13,7 @@ namespace ParsData.Parsers;
 /// (RefreshAfterUtc мине) і UI покаже жовтий/червоний бейдж замість вигаданого значення.
 /// </summary>
 public sealed class FlightsParser(
-    AvionioBoard avionio, BtsBoard bts, FlightWriter writer,
+    AvionioBoard avionio, BtsBoard bts, KscBoard ksc, FlightWriter writer,
     IOptions<ParserOptions> opt, ILogger<FlightsParser> log) : IParser
 {
     public string Name => "flights";
@@ -28,6 +28,11 @@ public sealed class FlightsParser(
                 jobs.Add(($"avionio {ap.Iata} {st}", false, avionio.FetchAsync(ap, st, ct)));
         jobs.Add(("bts.aero Departure", true, bts.FetchAsync(PassengerStage.Departure, ct)));
         jobs.Add(("bts.aero Arrival", true, bts.FetchAsync(PassengerStage.Arrival, ct)));
+        foreach (var stage in new[] { PassengerStage.Departure, PassengerStage.Arrival })
+        {
+            jobs.Add(($"airportkosice.live {stage}", true, ksc.FetchLiveAsync(stage, ct)));
+            jobs.Add(($"airportkosice.schedule {stage}", false, ksc.FetchScheduleAsync(stage, ct)));
+        }
 
         foreach (var j in jobs) // завантаження йшло паралельно, запис — послідовно (без гонок за ключі)
         {

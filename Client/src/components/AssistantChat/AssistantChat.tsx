@@ -9,14 +9,20 @@ import { StayPlanBlock } from './blocks/StayPlanBlock'
 import { EvidenceCards } from './blocks/EvidenceCards'
 import { ArrivalPlanBlock } from './blocks/ArrivalPlanBlock'
 import { FlightMatches } from './blocks/FlightMatches'
+import { FlightLookup } from './blocks/FlightLookup'
+import { AiMark } from './AiMark'
+import { useAirport } from '../../context/AirportContext'
 
-// Phrases the backend recognises (see GateGuide.Assistant/*Guide.cs).
-const QUICK_PROMPTS = [
-  'Затримка рейсу в BTS, де почекати?',
-  'Де переночувати біля KSC?',
-  'Як дістатися з аеропорту KSC до міста?',
-  'Flight delay in Košice',
-]
+// Recommendations always follow the airport selected across the application.
+function quickPrompts(airport: 'BTS' | 'KSC') {
+  const city = airport === 'BTS' ? 'Bratislava' : 'Košice'
+  return [
+    `I landed at ${airport}. How do I get to ${city} city centre?`,
+    `My flight is delayed at ${airport}. Where can I wait?`,
+    `Where can I stay overnight near ${airport}?`,
+    `How do I buy a bus ticket at ${airport}?`,
+  ]
+}
 
 interface AssistantChatProps {
   full?: boolean // bigger version for the /assistant page
@@ -65,7 +71,7 @@ function AnswerView({ answer, time, pending, onAsk }: {
             type="button"
             className={blocks.btn}
             disabled={pending}
-            onClick={() => onAsk(`Інші варіанти: де переночувати ${answer.delay!.airport}`)}
+            onClick={() => onAsk(`Other options: where can I stay overnight near ${answer.delay!.airport}?`)}
           >
             🛏 Other options: stay overnight
           </button>
@@ -76,6 +82,7 @@ function AnswerView({ answer, time, pending, onAsk }: {
 }
 
 export function AssistantChat({ full = false }: AssistantChatProps) {
+  const { airport } = useAirport()
   const { messages, pending, ask, reset } = useAssistantChat()
   const [input, setInput] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
@@ -98,21 +105,25 @@ export function AssistantChat({ full = false }: AssistantChatProps) {
   return (
     <section className={`${styles.chat} ${full ? styles.full : ''}`}>
       <div className={styles.head}>
-        <div className={styles.headIcon}>✦</div>
-        <div>
-          <h3 className={styles.headTitle}>Ask the Airport AI</h3>
-          <p className={styles.headText}>Answers grounded strictly in official BTS & KSC sources</p>
+        <div className={styles.headBrand} aria-hidden="true"><img src="/T-icon.svg" alt="" /></div>
+        <div className={styles.headCopy}>
+          <h3 className={styles.headTitle}>GateGuide Assistant</h3>
+          <p className={styles.headText}>{airport === 'BTS' ? 'Bratislava (BTS)' : 'Košice (KSC)'} · Airport support</p>
         </div>
         {messages.length > 0
-          ? <button type="button" className={styles.trust} onClick={reset}>↺ New chat</button>
-          : <span className={styles.trust}>● Trust Mode</span>}
+          ? <button type="button" className={styles.newChat} onClick={reset}>New chat <span aria-hidden="true">↺</span></button>
+          : <span className={styles.headStatus}><span className={styles.statusDot} /> Official sources</span>}
       </div>
 
       <div className={styles.messages} ref={listRef} aria-live="polite">
         {messages.length === 0 && (
           <div className={styles.empty}>
-            <div className={styles.emptyIcon}>✦</div>
-            <p>Write your flight number and date (e.g. FR1234 2026-12-01), or ask where to wait, sleep or how to get to the city.</p>
+            <AiMark />
+            <h2 className={styles.emptyTitle}>How can we help you travel?</h2>
+            <p className={styles.emptyDescription}>
+              Check your flight, find your way to the city or explore {airport === 'BTS' ? 'Bratislava' : 'Košice'} Airport.
+            </p>
+            <span className={styles.emptyCaption}>Airport information with sources</span>
           </div>
         )}
 
@@ -139,9 +150,10 @@ export function AssistantChat({ full = false }: AssistantChatProps) {
       </div>
 
       <div className={styles.bottom}>
-        <p className={styles.label}>Quick context prompts</p>
+        <FlightLookup onAsk={send} disabled={pending} />
+        <p className={styles.label}>Suggested questions</p>
         <div className={styles.prompts}>
-          {QUICK_PROMPTS.map((p) => (
+          {quickPrompts(airport).map((p) => (
             <button key={p} type="button" className={styles.prompt} disabled={pending} onClick={() => send(p)}>
               {p}
             </button>
@@ -154,11 +166,11 @@ export function AssistantChat({ full = false }: AssistantChatProps) {
             value={input}
             maxLength={2000}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask in English, Slovak, Ukrainian..."
+            placeholder={`Ask about ${airport} in English, Slovak, Ukrainian...`}
             aria-label="Your question"
           />
           <button className={styles.send} type="submit" disabled={!input.trim() || pending} aria-label="Send">
-            →
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7" /></svg>
           </button>
         </form>
       </div>

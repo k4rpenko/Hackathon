@@ -1,11 +1,14 @@
 import { Cards } from '../../../components/Cards/Cards';
 import type { CardProps } from '../../../components/Cards/Card/Card';
-import type { FlightDto } from '../../../data/dto';
+import type { AirportCode, FlightDto } from '../../../data/dto';
+import { BrandLogo, airportBrand } from '../../../components/BrandLogo';
+import { AirportSelector } from '../../../components/AirportSelector/AirportSelector';
 import { formatDay, formatTime, routeOf } from '../../../utils/format';
 import styles from './Hero.module.css'
 import vector2 from '/src/assets/Vector2.svg';
 
 interface HeroProps {
+    airport: AirportCode;
     flights: FlightDto[];
     selected: FlightDto | null;
     destinationName: string | null;
@@ -15,7 +18,7 @@ interface HeroProps {
     onRefresh: () => void;
 }
 
-export function Hero({ flights, selected, destinationName, loading, cards, onSelect, onRefresh }: HeroProps) {
+export function Hero({ airport, flights, selected, destinationName, loading, cards, onSelect, onRefresh }: HeroProps) {
     const to = selected?.otherAirportIataCode;
 
     return <div className={styles.hero}>
@@ -26,10 +29,14 @@ export function Hero({ flights, selected, destinationName, loading, cards, onSel
                     LIVE PASSENGER UTILITY PORTAL
                 </div>
             </div>
-            <h2 className={styles.heroTitle}>
-                Your Flight Companion: Bratislava (BTS)
+            <div className={styles.airportPicker}><AirportSelector /></div>
+            <div className={styles.heroHeading}>
+                <BrandLogo brand={airportBrand(airport)} size="mini" />
+                <h2 className={styles.heroTitle}>
+                Your Flight Companion: {airport === 'BTS' ? 'Bratislava' : 'Košice'} ({airport})
                 {to ? ` → ${destinationName ? `${destinationName} ` : ''}(${to})` : ''}
-            </h2>
+                </h2>
+            </div>
             <div className={styles.block}>
 
                 <div className={styles.blockContainer}>
@@ -54,7 +61,7 @@ export function Hero({ flights, selected, destinationName, loading, cards, onSel
                         </select>
                     ) : (
                         <div className={styles.info}>
-                            {loading ? 'Loading flights…' : 'No upcoming flights'}
+                            {loading ? `Loading ${airport} flights…` : `No upcoming flights for ${airport === 'BTS' ? 'Bratislava (BTS)' : 'Košice (KSC)'}. Check the import and try Update.`}
                         </div>
                     )}
 

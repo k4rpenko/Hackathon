@@ -8,9 +8,11 @@ import {Assistant} from "./pages/Assistant/Assistant";
 import { NotFoundAny } from "./pages/NotFountAny/NotFoundAny";
 import Layout from "./components/Layout/Layout";
 import { Auth } from "./pages/Auth/Auth";
+import { AirportProvider } from "./context/AirportContext";
 
 export function App() {
   return (
+    <AirportProvider>
     <BrowserRouter>
       <Routes>
 
@@ -26,5 +28,6 @@ export function App() {
 
       </Routes>
     </BrowserRouter>
+    </AirportProvider>
   );
 }

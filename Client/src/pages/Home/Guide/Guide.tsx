@@ -1,53 +1,44 @@
 import { useState } from 'react'
 import styles from './Guide.module.css'
-import { GUIDE_TABS, type GuideTabId } from '../../../data/static/guide.data'
-import type { AirportFact } from '../../../data/dto'
+import { BTS_GUIDE_TABS, KSC_GUIDE_TABS, type GuideTabId } from '../../../data/static/guide.data'
+import type { AirportCode, AirportFact } from '../../../data/dto'
 import { factText, factTrust, isDisruption, isGeneral, isTransit } from '../../../utils/facts'
 import { ErrorState, Skeleton } from '../../../components/StateView/StateView'
+import { BrandGroup, BrandLogo, airportBrand, cityTransportBrand, type BrandId } from '../../../components/BrandLogo'
 
 interface GuideProps {
-  btsFacts: AirportFact[] | null
-  kscFacts: AirportFact[] | null
+  airport: AirportCode
+  facts: AirportFact[]
   loading: boolean
   error: string | null
   onRetry: () => void
 }
 
-function iconFor(key: string): string {
-  if (key.includes('hours')) return '🕐'
-  if (key.includes('arrive')) return '⏱'
-  if (key.includes('security') || key.includes('medicines')) return '🛡'
-  if (key.includes('parking')) return '🅿'
-  if (key.includes('pets')) return '🐾'
-  if (key.includes('terminal')) return '🏢'
-  if (key.includes('disruption')) return '⚖'
-  if (key.includes('tickets')) return '🎫'
-  if (key.includes('transit')) return '🚌'
-  return 'ℹ'
+function transportBrands(name: string, airport: string): BrandId[] {
+  const label = name.toLowerCase()
+  if (label.includes('zssk') || label.includes('regiojet') || label.includes('train')) return ['zssk', 'regiojet']
+  if (label.includes('flixbus') || label.includes('slovak lines') || label.includes('intercity')) return ['flixbus', 'slovaklines']
+  if (label.includes('bolt') || label.includes('taxi')) return ['bolt']
+  return [cityTransportBrand(airport)]
 }
 
-// Which facts go into which tab
-function selectFacts(tab: GuideTabId, bts: AirportFact[], ksc: AirportFact[]) {
+// Always use the airport selected in Home, not a tab-hardcoded BTS/KSC choice.
+function selectFacts(tab: GuideTabId, facts: AirportFact[]) {
   switch (tab) {
     case 'departure':
-      return {
-        rules: bts.filter((f) => isGeneral(f) && f.stage === 'Departure'),
-        transport: bts.filter((f) => isTransit(f) && f.stage === 'Departure'),
-      }
+      return { rules: facts.filter(f => isGeneral(f) && f.stage === 'Departure'), transport: facts.filter(f => isTransit(f) && f.stage === 'Departure') }
     case 'disruption':
-      return { rules: [...bts, ...ksc].filter(isDisruption), transport: [] }
+      return { rules: facts.filter(isDisruption), transport: [] }
     case 'arrival':
-      return {
-        rules: ksc.filter(isGeneral),
-        transport: ksc.filter((f) => isTransit(f) && f.stage === 'Arrival'),
-      }
+      return { rules: facts.filter(f => isGeneral(f) && f.stage === 'Arrival'), transport: facts.filter(f => isTransit(f) && f.stage === 'Arrival') }
   }
 }
 
-export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProps) {
+export function Guide({ airport, facts, loading, error, onRetry }: GuideProps) {
   const [activeId, setActiveId] = useState<GuideTabId>('departure')
-  const tab = GUIDE_TABS.find((t) => t.id === activeId) ?? GUIDE_TABS[0]
-  const { rules, transport } = selectFacts(activeId, btsFacts ?? [], kscFacts ?? [])
+  const tabs = airport === 'KSC' ? KSC_GUIDE_TABS : BTS_GUIDE_TABS
+  const tab = tabs.find(t => t.id === activeId) ?? tabs[0]
+  const { rules, transport } = selectFacts(activeId, facts.filter(f => f.airportCode === airport))
 
   const unsure = rules.filter((r) => factTrust(r.value).tone !== 'ok').length
 
@@ -55,7 +46,7 @@ export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProp
     <div className={styles.guide}>
       {/* tabs */}
       <div className={styles.tabs}>
-        {GUIDE_TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             className={`${styles.tab} ${t.id === activeId ? styles.tabActive : ''}`}
@@ -89,7 +80,7 @@ export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProp
               const trust = factTrust(r.value)
               return (
                 <li key={r.key} className={styles.rule}>
-                  <span className={styles.ruleIcon}>{iconFor(r.key)}</span>
+                  <span className={styles.ruleBrand}><BrandLogo brand={airportBrand(airport)} size="mini" /></span>
                   <div>
                     <h4 className={styles.ruleTitle}>
                       {r.value.title ?? r.key}
@@ -117,7 +108,7 @@ export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProp
           {tab.services.map((s) => (
             <div key={s.title} className={`${styles.service} ${s.badge === 'check' ? styles.serviceWarn : ''}`}>
               <div className={styles.serviceTop}>
-                <span className={styles.serviceIcon}>{s.icon}</span>
+                <span className={styles.serviceBrand}><BrandLogo brand={airportBrand(airport)} size="mini" /></span>
                 <span className={`${styles.badge} ${styles[s.badge]}`}>{s.badgeText}</span>
               </div>
               <h4 className={styles.serviceTitle}>{s.title}</h4>
@@ -147,15 +138,18 @@ export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProp
             const trust = factTrust(f.value)
             return (
               <div key={f.key} className={styles.transportCard}>
-                <span className={`${styles.transportLabel} ${f.value.route ? styles.transportLabelAccent : ''}`}>
-                  {f.value.route ? `Line ${f.value.route}` : 'Info'}
-                </span>
+                <div className={styles.transportCardTop}>
+                  <span className={`${styles.transportLabel} ${f.value.route ? styles.transportLabelAccent : ''}`}>
+                    {f.value.route ? `Line ${f.value.route}` : 'Info'}
+                  </span>
+                  <BrandLogo brand={cityTransportBrand(airport)} size="mini" />
+                </div>
                 <h4 className={styles.transportTitle}>{f.value.title ?? f.key}</h4>
 
                 {f.value.claims ? (
                   f.value.claims.map((c, i) => (
                     <div key={i} className={styles.option}>
-                      <span className={styles.optionIcon}>{i + 1}</span>
+                      <span className={styles.sourceNumber}>{i + 1}</span>
                       <div>
                         <p className={styles.optionTitle}>Source {i + 1}</p>
                         <p className={styles.optionText}>{c.text}</p>
@@ -164,7 +158,7 @@ export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProp
                   ))
                 ) : (
                   <div className={styles.option}>
-                    <span className={styles.optionIcon}>{iconFor(f.key)}</span>
+                    <span className={styles.optionBrand}><BrandLogo brand={cityTransportBrand(airport)} size="mini" /></span>
                     <div>
                       {f.value.durationMinutes && (
                         <p className={styles.optionTitle}>~{f.value.durationMinutes} min</p>
@@ -185,14 +179,17 @@ export function Guide({ btsFacts, kscFacts, loading, error, onRetry }: GuideProp
 
           {tab.staticTransport?.map((c) => (
             <div key={c.title} className={styles.transportCard}>
-              <span className={`${styles.transportLabel} ${c.labelAccent ? styles.transportLabelAccent : ''}`}>
-                {c.label}
-              </span>
+              <div className={styles.transportCardTop}>
+                <span className={`${styles.transportLabel} ${c.labelAccent ? styles.transportLabelAccent : ''}`}>
+                  {c.label}
+                </span>
+                <BrandGroup brands={transportBrands(c.title, airport)} size="mini" />
+              </div>
               <h4 className={styles.transportTitle}>{c.title}</h4>
 
               {c.options.map((o) => (
                 <div key={o.title} className={styles.option}>
-                  <span className={styles.optionIcon}>{o.icon}</span>
+                  <span className={styles.optionBrand}><BrandGroup brands={transportBrands(o.title, airport)} size="mini" /></span>
                   <div>
                     <p className={styles.optionTitle}>{o.title}</p>
                     <p className={styles.optionText}>{o.text}</p>

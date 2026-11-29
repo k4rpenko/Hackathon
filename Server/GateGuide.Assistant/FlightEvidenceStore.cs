@@ -15,7 +15,7 @@ public sealed class FlightEvidenceStore(DbContext db)
         DateOnly date, CancellationToken ct) =>
         db.Set<FlightDB>().AsNoTracking()
             .Where(f => f.AirportCode == airport && f.Stage == stage && f.ServiceDateLocal == date &&
-                        f.FlightNumber.StartsWith(prefix))
+                        EF.Functions.ILike(f.FlightNumber.Replace(" ", ""), prefix + "%"))
             .OrderByDescending(f => f.FlightNumber == prefix).ThenBy(f => f.ScheduledAtUtc).ThenBy(f => f.Id)
             .Take(5)
             .Select(f => new FlightMatch(f.Id, f.FlightNumber, airport.ToString(), stage.ToString(),
@@ -25,7 +25,8 @@ public sealed class FlightEvidenceStore(DbContext db)
     internal Task<List<FlightMatch>> FindExactAsync(string number, AirportCode? airport,
         PassengerStage? stage, DateOnly from, DateOnly to, CancellationToken ct) =>
         db.Set<FlightDB>().AsNoTracking()
-            .Where(f => f.FlightNumber == number && f.ServiceDateLocal >= from && f.ServiceDateLocal <= to &&
+            .Where(f => EF.Functions.ILike(f.FlightNumber.Replace(" ", ""), number) &&
+                        f.ServiceDateLocal >= from && f.ServiceDateLocal <= to &&
                         (f.AirportCode == AirportCode.BTS || f.AirportCode == AirportCode.KSC) &&
                         (!airport.HasValue || f.AirportCode == airport) &&
                         (!stage.HasValue || f.Stage == stage))
@@ -57,7 +58,9 @@ public sealed class FlightEvidenceStore(DbContext db)
                         !f.Key.Contains("contact") && !f.Key.Contains("pets"))
             .OrderBy(f => f.Key).ThenBy(f => f.SourceKey).Take(24).ToListAsync(ct);
         var fresh = recent.Where(o => o.RefreshAfterUtc > now).ToArray();
-        var latest = fresh.FirstOrDefault() ?? recent.FirstOrDefault();
+        // KSC calendar schedule is not a live status source; prefer actual observations.
+        var liveFresh = fresh.Where(o => o.SourceKey != "airportkosice.schedule").ToArray();
+        var latest = liveFresh.FirstOrDefault() ?? fresh.FirstOrDefault() ?? recent.FirstOrDefault();
         var aircraftId = latest?.AircraftId;
         var aircraft = aircraftId is null ? null : await db.Set<AircraftDB>().AsNoTracking()
             .SingleOrDefaultAsync(a => a.Id == aircraftId, ct);
@@ -95,10 +98,11 @@ public sealed class FlightEvidenceStore(DbContext db)
         Add("schedule", $"{flight.FlightNumber} · {from} → {to} · {flight.OperatingCarrier} · {flight.ScheduledAtUtc:yyyy-MM-dd HH:mm} UTC",
             Source(flight.ScheduleSourceKey, "scheduled", flight.ScheduleCheckedAtUtc));
 
-        var statuses = fresh.Where(o => o.Status != FlightStatus.Unknown).ToArray();
+        var statuses = liveFresh.Where(o => o.Status != FlightStatus.Unknown).ToArray();
         var statusConflict = statuses.Select(o => o.Status).Distinct().Count() > 1;
         SourceCard? ObservationSource(FlightObservationDB o, string? label = null) =>
-            Source(o.SourceKey, label ?? (o.RefreshAfterUtc > now ? "current" : "stale"), o.RetrievedAtUtc,
+            Source(o.SourceKey, label ?? (o.SourceKey == "airportkosice.schedule" ? "scheduled" :
+                o.RefreshAfterUtc > now ? "current" : "stale"), o.RetrievedAtUtc,
                 o.RefreshAfterUtc);
 
         if (statusConflict)

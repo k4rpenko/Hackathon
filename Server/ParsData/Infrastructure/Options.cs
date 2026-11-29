@@ -11,6 +11,8 @@ public sealed class ParserOptions
     public string AvionioBase { get; set; } = "https://www.avionio.com";
     public string BtsDeparturesUrl { get; set; } = "";
     public string BtsArrivalsUrl { get; set; } = "";
+    public string KscLiveUrl { get; set; } = "https://www.airportkosice.sk/en";
+    public string KscScheduleUrl { get; set; } = "https://www.airportkosice.sk/en/for-passengers/flight-schedule";
     public string OurAirportsCsvUrl { get; set; } = "";
     public string OpenFlightsAirlinesUrl { get; set; } = "";
     public string AdsbLolBase { get; set; } = "https://api.adsb.lol";

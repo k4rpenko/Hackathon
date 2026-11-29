@@ -31,3 +31,16 @@
 .leftTitle{
     margin-left: auto;
 }
+/* Keep the airport choice visible while moving between pages. */
+.headerBody { gap: 20px; min-height: 6rem; height: auto; padding: 10px 0; }
+.headerTitle { flex: 0 0 auto; }
+@media (max-width: 1060px) {
+  .headerBody { flex-wrap: wrap; justify-content: space-between; }
+  .headerBody nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; gap: 14px; }
+  .headerBody > div:last-child { display: none; }
+}
+@media (max-width: 560px) {
+  .headerBody { gap: 8px; }
+  .headerBody nav { gap: 12px; }
+  .headerBody nav a { font-size: 12px; }
+}

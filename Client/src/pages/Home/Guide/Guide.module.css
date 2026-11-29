@@ -275,3 +275,22 @@
   padding: 9px 12px;
   border-radius: 10px;
 }
+/* Operator marks replace decorative emoji icons, with the airport selected by tab. */
+.ruleBrand, .serviceBrand, .optionBrand { display: inline-flex; align-items: flex-start; flex-shrink: 0; }
+.ruleBrand { min-width: 72px; }
+.serviceBrand { min-height: 38px; }
+.optionBrand { min-width: 72px; }
+.sourceNumber {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 30px; height: 30px; border: 1px solid #55545c;
+  border-radius: 7px; color: #e5e5e9; font-size: 12px; font-weight: 700;
+}
+.transportCardTop { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.transportCardTop .transportLabel { margin-bottom: 0; }
+.serviceTop { align-items: center; }
+.optionBrand > span { max-width: 190px; }
+@media (max-width: 420px) {
+  .ruleBrand { min-width: 62px; }
+  .optionBrand { min-width: 62px; }
+  .transportCardTop { align-items: center; }
+}

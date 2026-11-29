@@ -1,5 +1,6 @@
 import type { ArrivalPlanDto } from '../../../data/dto'
 import { SourceList } from './SourceList'
+import { BrandLogo } from './BrandLogo'
 import styles from './Blocks.module.css'
 
 export function ArrivalPlanBlock({ plan }: { plan: ArrivalPlanDto }) {
@@ -8,6 +9,19 @@ export function ArrivalPlanBlock({ plan }: { plan: ArrivalPlanDto }) {
       <div className={styles.blockHead}>
         <h4 className={styles.blockTitle}>From {plan.airport} to {plan.city}</h4>
         {plan.duration && <span className={`${styles.pill} ${styles.neutral}`}>⏱ {plan.duration}</span>}
+      </div>
+
+      <div className={styles.providerGrid}>
+        <div className={styles.providerCard}>
+          <BrandLogo brand={plan.airport === 'KSC' ? 'dpmk' : 'dpb'} />
+          <strong>Public transport · Bus {plan.route}</strong>
+          <span>From {plan.origin} to {plan.station}</span>
+        </div>
+        <div className={styles.providerCard}>
+          <BrandLogo brand="bolt" />
+          <strong>Taxi · Bolt</strong>
+          <span>{plan.pickup || 'See pickup instructions in the Bolt app'}</span>
+        </div>
       </div>
 
       <div className={styles.route} aria-label="Route schematic, not to scale">
@@ -23,11 +37,11 @@ export function ArrivalPlanBlock({ plan }: { plan: ArrivalPlanDto }) {
       </div>
 
       <div className={styles.actions}>
-        <a className={`${styles.btn} ${styles.btnPrimary}`} href={plan.timetableUrl} target="_blank" rel="noopener noreferrer">🚌 Timetable ↗</a>
+        <a className={`${styles.btn} ${styles.btnPrimary}`} href={plan.timetableUrl} target="_blank" rel="noopener noreferrer"><BrandLogo brand={plan.airport === 'KSC' ? 'dpmk' : 'dpb'} compact /> Timetable ↗</a>
         {plan.nightTimetableUrl && (
           <a className={styles.btn} href={plan.nightTimetableUrl} target="_blank" rel="noopener noreferrer">🌙 Night buses ↗</a>
         )}
-        <a className={styles.btn} href={plan.boltUrl} target="_blank" rel="noopener noreferrer">🚕 Bolt ↗</a>
+        <a className={styles.btn} href={plan.boltUrl} target="_blank" rel="noopener noreferrer"><BrandLogo brand="bolt" compact /> Open Bolt ↗</a>
         {plan.airportTaxiUrl && (
           <a className={styles.btn} href={plan.airportTaxiUrl} target="_blank" rel="noopener noreferrer">Airport taxi ↗</a>
         )}

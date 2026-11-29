@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AssistantAnswerDto } from '../data/dto'
 import { assistantService } from '../services/assistant.service'
 import { ApiError } from '../services/api/http'
+import { useAirport } from '../context/AirportContext'
 
 export type ChatMessage =
   | { id: number; role: 'user'; text: string }
@@ -11,6 +12,7 @@ export type ChatMessage =
 let nextId = 1
 
 export function useAssistantChat() {
+  const { airport } = useAirport()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [pending, setPending] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
@@ -30,8 +32,14 @@ export function useAssistantChat() {
     abortRef.current = controller
 
     try {
-      const answer = await assistantService.ask(question, historyRef.current, controller.signal)
-      historyRef.current = [...historyRef.current, question].slice(-6)
+      // The selected airport is part of the server question, not just a UI label.
+      // Keep what the user typed in their chat bubble unchanged.
+      const airportContext = airport === 'BTS' ? 'Bratislava (BTS)' : 'Košice (KSC)'
+      const contextualQuestion = new RegExp('\\b(BTS|KSC|Bratislava|Košice|Kosice)\\b', 'i').test(question)
+        ? question
+        : `At ${airportContext}: ${question}`
+      const answer = await assistantService.ask(contextualQuestion, historyRef.current, controller.signal)
+      historyRef.current = [...historyRef.current, contextualQuestion].slice(-6)
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       setMessages((prev) => [...prev, { id: nextId++, role: 'assistant', answer, time }])
     } catch (err) {
@@ -39,9 +47,9 @@ export function useAssistantChat() {
       const msg =
         err instanceof ApiError
           ? err.status === 429
-            ? 'Забагато запитів. Спробуй ще раз за хвилину.'
+            ? 'Too many requests. Try again in a minute.'
             : err.message
-          : 'Не вдалося отримати відповідь.'
+          : 'Could not retrieve an answer. Please try again.'
       setMessages((prev) => [...prev, { id: nextId++, role: 'error', text: msg, retry: question }])
     } finally {
       if (abortRef.current === controller) {
@@ -49,7 +57,7 @@ export function useAssistantChat() {
         setPending(false)
       }
     }
-  }, [pending])
+  }, [pending, airport])
 
   const reset = useCallback(() => {
     abortRef.current?.abort()

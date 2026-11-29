@@ -69,6 +69,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       method,
       signal,
       credentials: 'include', // send the "_ASA" session cookie
+      cache: 'no-store', // Update must re-fetch from API instead of a cached response
       headers: {
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { DelayPlanDto, WaitingOptionDto } from '../../../data/dto'
 import { TRIGGER_LABEL, WAITING_KIND } from '../../../utils/assistant'
 import { FreshnessPill, SourceList } from './SourceList'
+import { BrandLogo } from './BrandLogo'
 import styles from './Blocks.module.css'
 
 const VISIBLE_STEPS = 3
@@ -32,6 +33,11 @@ export function DelayPlanBlock({ plan }: { plan: DelayPlanDto }) {
           {TRIGGER_LABEL[plan.trigger] ?? plan.trigger}
           {plan.delayMinutes ? ` · +${plan.delayMinutes} min` : ''}
         </span>
+      </div>
+
+      <div className={styles.operatorStrip}>
+        <BrandLogo brand={plan.airport === 'KSC' ? 'dpmk' : 'dpb'} />
+        <span>City transport options near the airport</span>
       </div>
 
       {!plan.confirmed && plan.caveat && <p className={styles.caveat}>⚠ {plan.caveat}</p>}

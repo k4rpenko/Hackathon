@@ -110,3 +110,7 @@
     gap: 12px;
   }
 }
+.updateTools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.updateButton { font: inherit; color: #fff; font-size: 12px; font-weight: 700; background: hsl(328 100% 44%); border: 1px solid hsl(328 100% 44%); border-radius: 9px; padding: 9px 13px; min-height: 40px; cursor: pointer; }
+.updateButton:hover:not(:disabled) { background: hsl(328 100% 50%); }
+.updateButton:disabled { opacity: 0.65; cursor: progress; }

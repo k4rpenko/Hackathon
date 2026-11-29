@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useAirport } from '../../context/AirportContext'
 import { Hero } from './Hero/Hero'
 import { Guide } from './Guide/Guide'
 import { AssistantChat } from '../../components/AssistantChat/AssistantChat'
@@ -18,24 +19,19 @@ export function Home() {
   const now = useNow()
   const trackedIds = useTrackedIds()
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const { airport } = useAirport()
 
-  // Upcoming departures from BTS
+  // Upcoming departures for the selected airport. Changing BTS/KSC refetches from the API.
   const flightsReq = useRequest(
-    (signal) => flightsService.search({ airport: 'BTS', stage: 'Departure', pageSize: 100 }, signal),
-    [],
+    (signal) => flightsService.search({ airport, stage: 'Departure', pageSize: 100 }, signal),
+    [airport],
     { refreshMs: REFRESH_MS },
   )
 
-  // Guide facts + weather for both airports
+  // Fetch ONLY the selected airport's facts; never mix BTS and KSC content.
   const factsReq = useRequest(
-    async (signal) => {
-      const [bts, ksc] = await Promise.all([
-        airportService.getFacts('BTS', signal),
-        airportService.getFacts('KSC', signal),
-      ])
-      return { bts, ksc }
-    },
-    [],
+    (signal) => airportService.getFacts(airport, signal),
+    [airport],
     { refreshMs: REFRESH_MS * 5 },
   )
 
@@ -43,8 +39,8 @@ export function Home() {
   const airportsReq = useRequest((signal) => airportService.getAirports(signal), [])
 
   const upcoming = useMemo(
-    () => (flightsReq.data ?? []).filter((f) => isUpcoming(f)),
-    [flightsReq.data],
+    () => (flightsReq.data ?? []).filter((f) => f.airportCode === airport && isUpcoming(f)),
+    [flightsReq.data, airport],
   )
 
   // Selected flight: user choice -> first tracked -> first upcoming
@@ -58,9 +54,10 @@ export function Home() {
     ? airportsReq.data?.find((a) => a.code === selected.otherAirportIataCode)?.city ?? null
     : null
 
-  const weather = findWeather(factsReq.data?.bts ?? null, 'Departure')
+  const airportFacts = (factsReq.data ?? []).filter((f) => f.airportCode === airport)
+  const weather = findWeather(airportFacts, 'Departure')
   const status = statusMeta(selected?.status)
-  const flightsLoading = flightsReq.loading && !flightsReq.data
+  const flightsLoading = flightsReq.loading && !(flightsReq.data ?? []).some(f => f.airportCode === airport)
 
   const cards: CardProps[] = [
     {
@@ -78,7 +75,7 @@ export function Home() {
       loading: flightsLoading,
     },
     {
-      name: 'WEATHER (BTS)',
+      name: `WEATHER (${airport})`,
       status: weather?.temperatureC != null ? `${Math.round(weather.temperatureC)}°C` : 'No live data',
       info: weather
         ? `Wind ${weather.windSpeedKt ?? 0} kt • ${weather.flightCategory ?? 'n/a'} • ${timeAgo(weather.observedAtUtc, now)}`
@@ -88,15 +85,16 @@ export function Home() {
     },
     {
       name: 'DATA TRUST',
-      status: flightsReq.error ? 'Feed Offline' : 'Live Feed Active',
-      info: flightsReq.error ? flightsReq.error : `Updated ${timeAgo(flightsReq.updatedAt, now)}`,
-      tone: flightsReq.error ? 'danger' : 'ok',
+      status: flightsReq.error ? 'Feed Offline' : upcoming.length ? 'Flight feed loaded' : 'No indexed flights',
+      info: flightsReq.error ? flightsReq.error : upcoming.length ? `Updated ${timeAgo(flightsReq.updatedAt, now)}` : `No upcoming ${airport} departures in the database`,
+      tone: flightsReq.error ? 'danger' : upcoming.length ? 'ok' : 'warn',
       loading: flightsLoading,
     },
   ]
 
   return <>
     <Hero
+      airport={airport}
       flights={upcoming}
       selected={selected}
       destinationName={destinationName}
@@ -109,15 +107,16 @@ export function Home() {
     <div className="container">
       <div className={styles.content}>
         <Guide
-          btsFacts={factsReq.data?.bts ?? null}
-          kscFacts={factsReq.data?.ksc ?? null}
+          key={airport}
+          airport={airport}
+          facts={airportFacts}
           loading={factsReq.loading && !factsReq.data}
           error={factsReq.error}
           onRetry={factsReq.reload}
         />
 
         <div className={styles.aside}>
-          <AssistantChat />
+          <AssistantChat key={airport} />
         </div>
       </div>
     </div>

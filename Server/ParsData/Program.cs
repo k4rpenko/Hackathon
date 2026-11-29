@@ -27,6 +27,7 @@ builder.Services.AddHttpClient("default", (sp, c) =>
 builder.Services.AddSingleton<ReferenceData>();
 builder.Services.AddSingleton<AvionioBoard>();
 builder.Services.AddSingleton<BtsBoard>();
+builder.Services.AddSingleton<KscBoard>();
 builder.Services.AddSingleton<FlightWriter>();
 
 // По одному парсеру на таблицю (або групу таблиць):

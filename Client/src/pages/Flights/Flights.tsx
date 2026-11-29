@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useAirport } from '../../context/AirportContext'
 import styles from './Flights.module.css'
 import { FlightCard } from './FlightsCard/FlightsCard'
 import { flightsService, DEFAULT_PAGE_SIZE } from '../../services/flights.service'
@@ -14,7 +15,7 @@ import type { AirportCode, FlightStage, FlightStatus } from '../../data/dto'
 const STATUSES: FlightStatus[] = ['Scheduled', 'Boarding', 'Delayed', 'Departed', 'Landed', 'Cancelled', 'Diverted']
 
 export function Flights() {
-    const [airport, setAirport] = useState<AirportCode>('BTS')
+    const { airport, setAirport } = useAirport()
     const [stage, setStage] = useState<FlightStage>('Departure')
     const [status, setStatus] = useState<FlightStatus | ''>('')
     const [search, setSearch] = useState('')
@@ -22,6 +23,9 @@ export function Flights() {
     const debouncedSearch = useDebounce(search.trim())
     const trackedIds = useTrackedIds()
     const now = useNow()
+
+    // A new airport starts with an unfiltered flight board.
+    useEffect(() => { setPage(1); setStatus(''); setSearch('') }, [airport])
 
     const { data, error, loading, updatedAt, reload } = useRequest(
         (signal) => flightsService.search({
@@ -41,7 +45,8 @@ export function Flights() {
         return (v: T) => { setter(v); setPage(1) }
     }
 
-    const flights = data ?? []
+    // Never display stale BTS rows while KSC is being fetched (or vice versa).
+    const flights = (data ?? []).filter((f) => f.airportCode === airport && f.stage === stage)
     // Backend returns a plain array without total, so a full page means "maybe more"
     const hasNext = flights.length === DEFAULT_PAGE_SIZE
 
@@ -50,9 +55,14 @@ export function Flights() {
 
             <div className={styles.head}>
                 <h2 className={styles.flightsTitle}>Flights:</h2>
-                <span className={styles.updated}>
-                    {error ? '● Offline' : `● Live • updated ${timeAgo(updatedAt, now)}`}
-                </span>
+                <div className={styles.updateTools}>
+                    <span className={styles.updated}>
+                        {error ? '● Offline' : `● API data • checked ${timeAgo(updatedAt, now)}`}
+                    </span>
+                    <button type="button" onClick={reload} disabled={loading} className={styles.updateButton}>
+                        {loading ? '↻ Updating…' : '↻ Update'}
+                    </button>
+                </div>
             </div>
 
             <div className={styles.filters}>
@@ -80,7 +90,8 @@ export function Flights() {
                     className={styles.search}
                     value={search}
                     onChange={(e) => withReset(setSearch)(e.target.value)}
-                    placeholder="Search flight, airline or airport…"
+                    placeholder="Flight number (FR9305), airline or airport…"
+                    aria-label="Search by flight number, airline or airport"
                 />
 
                 <select
@@ -96,15 +107,15 @@ export function Flights() {
             <div className={styles.flightsRow}>
                 {loading && !data && <Skeleton count={6} height={230} />}
 
-                {error && !data && <ErrorState message={error} onRetry={reload} />}
+                {error && <ErrorState message={error} onRetry={reload} />}
 
-                {data && flights.length === 0 && (
+                {data && !loading && !error && flights.length === 0 && (
                     <EmptyState title="No flights found">
-                        <p>Try another airport, direction or search term.</p>
+                        <p>No {airport} {stage.toLowerCase()} flights match. Try Update, another date or check the parser.</p>
                     </EmptyState>
                 )}
 
-                {flights.map((flight) => (
+                {!error && flights.map((flight) => (
                     <FlightCard
                         key={flight.id}
                         flight={flight}
